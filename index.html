@@ -55,6 +55,16 @@
     <div id="modal-content" class="w-full max-w-md rounded-3xl bg-[#033C64] border border-[#045E9B] shadow-2xl overflow-hidden"></div>
   </div>
 
+  <!-- Banner de Modo Demo (visible solo cuando se entra con rv-demo) -->
+  <div id="demo-banner" class="hidden bg-[#E5B718] text-[#022640] text-xs font-black px-4 py-2 text-center shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3">
+      <span>MODO DEMO ACTIVO (rv-demo) · Parejas y partidos ficticios. Los cambios no afectan al torneo real.</span>
+      <button type="button" onclick="exitDemoMode()" class="px-3 py-1 rounded-lg bg-[#022640] text-[#E5B718] hover:bg-[#033C64] text-[11px] font-black transition">
+        Salir de la Demo
+      </button>
+    </div>
+  </div>
+
   <!-- Cabecera Superior -->
   <header class="sticky top-0 z-40 bg-[#045E9B] border-b border-white/15 shadow-lg">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -149,11 +159,11 @@
     const SUPABASE_TABLE = "torneo_rv_state";
     const SUPABASE_ROW_ID = 1;
 
-    // Pega aquí tu URL y Anon Key de Supabase para que TODOS los dispositivos entren EN VIVO automáticamente
     const DEFAULT_SUPABASE_URL = "https://ykkcqbcmhmaipvsrxnsu.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_7mtrtCTAsp9ZqR6HQkTndg_hI1AxsTt";
 
     const ADMIN_CODE = "RV-ADMIN26";
+    const DEMO_CODE = "RV-DEMO";
     const ENTRY_FEE_EUR = 7;
     const BIZUM_NUMBER = "698 33 08 96";
     const BIZUM_ALERT_MESSAGE = "Realizar bizum de 7€ al 698 33 08 96";
@@ -184,7 +194,46 @@
     };
 
     /* =========================================================================
-       2. ESTADO EN MEMORIA
+       2. DATOS FICTICIOS PARA MODO DEMO ("rv-demo")
+       ========================================================================= */
+    function createDemoState() {
+      const demoTeams = [
+        { id: "demo-av-1", name: "Los Víboras Demo", player1: "Carlos Ruiz", player2: "Mateo Silva", category: "Avanzado", phone: "600 111 222", status: "PAID", code: "RV-DEMO", createdAt: "10/01/2027" },
+        { id: "demo-av-2", name: "Bandeja Letal", player1: "Lucas Vega", player2: "Hugo Mora", category: "Avanzado", phone: "600 222 333", status: "PAID", code: "RV-DM02", createdAt: "11/01/2027" },
+        { id: "demo-av-3", name: "Smash Brothers", player1: "Sergio León", player2: "Álvaro Gil", category: "Avanzado", phone: "600 333 444", status: "PENDING", code: "RV-DM03", createdAt: "12/01/2027" },
+        { id: "demo-in-1", name: "Globo Maestro", player1: "Laura Díaz", player2: "Elena Sanz", category: "Intermedio", phone: "600 444 555", status: "PAID", code: "RV-DM04", createdAt: "12/01/2027" },
+        { id: "demo-in-2", name: "Red & Punto", player1: "Marta Cruz", player2: "Sofía Rey", category: "Intermedio", phone: "600 555 666", status: "PAID", code: "RV-DM05", createdAt: "13/01/2027" },
+        { id: "demo-pr-1", name: "Novatos Pro", player1: "Iván Cano", player2: "David Sol", category: "Principiante", phone: "600 666 777", status: "PAID", code: "RV-DM06", createdAt: "14/01/2027" },
+        { id: "demo-pr-2", name: "Dúo Dinámico", player1: "Paula Marín", player2: "Nuria Alba", category: "Principiante", phone: "600 777 888", status: "PENDING", code: "RV-DM07", createdAt: "15/01/2027" }
+      ];
+
+      const demoMatches = [
+        { id: "demo-m-1", category: "Avanzado", team1Id: "demo-av-1", team2Id: "demo-av-2", score: "6-4 6-3", winnerId: "demo-av-1", status: "FINISHED", date: "Lun 01 Feb", slot: "17:30" },
+        { id: "demo-m-2", category: "Avanzado", team1Id: "demo-av-2", team2Id: "demo-av-3", score: "6-2 4-6 10-8", winnerId: "demo-av-2", status: "FINISHED", date: "Mié 03 Feb", slot: "19:00" },
+        { id: "demo-m-3", category: "Intermedio", team1Id: "demo-in-1", team2Id: "demo-in-2", score: "7-5 6-2", winnerId: "demo-in-1", status: "FINISHED", date: "Jue 04 Feb", slot: "16:00" },
+        { id: "demo-m-4", category: "Principiante", team1Id: "demo-pr-1", team2Id: "demo-pr-2", score: "6-1 6-3", winnerId: "demo-pr-1", status: "FINISHED", date: "Vie 05 Feb", slot: "12:00" }
+      ];
+
+      const demoBookings = [
+        { id: "demo-bk-1", date: "2027-02-10", slot: "19:00", time: "19:00", court: "Center Court RV", teamId: "demo-av-1", teamName: "Los Víboras Demo", rivalId: "demo-av-3", rivalName: "Smash Brothers", category: "Avanzado", played: false },
+        { id: "demo-bk-2", date: "2027-02-12", slot: "17:30", time: "17:30", court: "Center Court RV", teamId: "demo-in-1", teamName: "Globo Maestro", rivalId: "demo-in-2", rivalName: "Red & Punto", category: "Intermedio", played: false }
+      ];
+
+      const demoFinance = [
+        { id: "demo-fin-1", type: "EXPENSE", concept: "Bolas Head Pro S (Ejemplo)", amount: 45, date: "15/01/2027" },
+        { id: "demo-fin-2", type: "INCOME", concept: "Patrocinador Local (Ejemplo)", amount: 50, date: "16/01/2027" }
+      ];
+
+      return {
+        teams: demoTeams,
+        matches: demoMatches,
+        bookings: demoBookings,
+        financeEntries: demoFinance
+      };
+    }
+
+    /* =========================================================================
+       3. ESTADO EN MEMORIA
        ========================================================================= */
     let appState = {
       teams: [],
@@ -192,6 +241,9 @@
       bookings: [],
       financeEntries: []
     };
+
+    let isDemoMode = false;
+    let realStateBackup = null;
 
     let currentTab = "acceso";
     let accessMode = "code";
@@ -201,6 +253,8 @@
     let activeBookingMonth = "2027-02";
     let activeBookingDate = "2027-02-01";
     let activeStandingCategory = "Avanzado";
+    let adminActasFilter = "ALL";
+    let adminActasSearch = "";
     let includeThirdSet = false;
     let deferredInstallPrompt = null;
     let showPwaHelp = false;
@@ -214,7 +268,54 @@
     let supaErrorText = "";
 
     /* =========================================================================
-       3. UTILIDADES GENERALES
+       4. MODO DEMO (ENTRADA / SALIDA SEGURA)
+       ========================================================================= */
+    function enterDemoMode() {
+      if (!isDemoMode) {
+        realStateBackup = JSON.parse(JSON.stringify(appState));
+      }
+      isDemoMode = true;
+      appState = createDemoState();
+      activeTeamId = "demo-av-1";
+      activePairSubTab = "resumen";
+      isAdminUnlocked = false;
+
+      const banner = document.getElementById("demo-banner");
+      if (banner) banner.classList.remove("hidden");
+
+      updateStatusBadge("DEMO");
+      showToast("Modo Demo (rv-demo) activado con parejas ficticias.", "warn");
+      switchTab("pareja");
+    }
+
+    function exitDemoMode() {
+      isDemoMode = false;
+      if (realStateBackup) {
+        appState = realStateBackup;
+        realStateBackup = null;
+      } else {
+        loadLocalState();
+      }
+      activeTeamId = null;
+      activePairSubTab = "resumen";
+      isAdminUnlocked = false;
+
+      const banner = document.getElementById("demo-banner");
+      if (banner) banner.classList.add("hidden");
+
+      if (supabaseClient) {
+        updateStatusBadge("LIVE");
+        fetchFromSupabase(false);
+      } else {
+        updateStatusBadge("LOCAL");
+      }
+
+      showToast("Has salido del Modo Demo. Datos reales restaurados.", "success");
+      switchTab("acceso");
+    }
+
+    /* =========================================================================
+       5. UTILIDADES GENERALES
        ========================================================================= */
     function escapeHtml(value) {
       if (value === null || value === undefined) return "";
@@ -249,7 +350,7 @@
         attempts += 1;
       } while (
         attempts < 100 &&
-        appState.teams.some(function (t) { return t.code === code; })
+        (code === DEMO_CODE || code === ADMIN_CODE || appState.teams.some(function (t) { return t.code === code; }))
       );
       return code;
     }
@@ -281,7 +382,7 @@
       const el = document.getElementById("header-teams-count");
       if (!el) return;
       const count = appState.teams.length;
-      el.textContent = count === 1 ? "1 pareja inscrita" : count + " parejas inscritas";
+      el.textContent = (count === 1 ? "1 pareja inscrita" : count + " parejas inscritas") + (isDemoMode ? " (Demo)" : "");
     }
 
     function showToast(message, type) {
@@ -341,7 +442,7 @@
     }
 
     /* =========================================================================
-       4. TARJETAS KPI REUTILIZABLES
+       6. TARJETAS KPI REUTILIZABLES
        ========================================================================= */
     function renderKpiCardsHtml() {
       const paidCount = appState.teams.filter(function (t) { return t.status === "PAID"; }).length;
@@ -368,7 +469,7 @@
     }
 
     /* =========================================================================
-       5. INSTALACIÓN PWA
+       7. INSTALACIÓN PWA
        ========================================================================= */
     window.addEventListener("beforeinstallprompt", function (event) {
       event.preventDefault();
@@ -390,7 +491,7 @@
     }
 
     /* =========================================================================
-       6. PERSISTENCIA LOCAL + SUPABASE REALTIME (torneo_rv_state, id=1)
+       8. PERSISTENCIA LOCAL + SUPABASE REALTIME (torneo_rv_state, id=1)
        ========================================================================= */
     function loadLocalState() {
       try {
@@ -411,6 +512,7 @@
     }
 
     function saveLocalState() {
+      if (isDemoMode) return;
       try {
         localStorage.setItem(LS_KEYS.STATE, JSON.stringify(appState));
       } catch (err) {
@@ -435,7 +537,10 @@
       const badge = document.getElementById("supa-status-badge");
       if (!badge) return;
 
-      if (status === "LIVE") {
+      if (status === "DEMO") {
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5B718]/25 text-[#E5B718] border border-[#E5B718]/50";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#E5B718]"></span><span>MODO DEMO</span>';
+      } else if (status === "LIVE") {
         badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>EN VIVO</span>';
       } else if (status === "SAVING") {
@@ -457,7 +562,7 @@
       const cfg = getSupabaseConfig();
       if (!cfg.url || !cfg.key || !window.supabase) {
         supabaseClient = null;
-        updateStatusBadge("LOCAL", "");
+        if (!isDemoMode) updateStatusBadge("LOCAL", "");
         return;
       }
 
@@ -476,7 +581,7 @@
         }
 
         supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
-        updateStatusBadge("SYNCING");
+        if (!isDemoMode) updateStatusBadge("SYNCING");
         fetchFromSupabase(true);
 
         pollingTimer = setInterval(function () {
@@ -494,13 +599,13 @@
               filter: "id=eq." + SUPABASE_ROW_ID
             },
             function (payload) {
-              if (isSavingRemote || !payload || !payload.new) return;
+              if (isDemoMode || isSavingRemote || !payload || !payload.new) return;
               applyRemoteStateRow(payload.new);
             }
           )
           .subscribe();
       } catch (err) {
-        updateStatusBadge("ERROR", err.message || "Error inicializando Supabase");
+        if (!isDemoMode) updateStatusBadge("ERROR", err.message || "Error inicializando Supabase");
       }
     }
 
@@ -512,7 +617,7 @@
     }
 
     function applyRemoteStateRow(row) {
-      if (!row || !row.state || typeof row.state !== "object") return;
+      if (isDemoMode || !row || !row.state || typeof row.state !== "object") return;
       const nextState = {
         teams: Array.isArray(row.state.teams) ? row.state.teams : [],
         matches: Array.isArray(row.state.matches) ? row.state.matches : [],
@@ -528,8 +633,6 @@
       saveLocalState();
       updateHeaderTeamsCount();
 
-      // No re-renderizar mientras el usuario está escribiendo en un formulario
-      // ni cuando está en la pestaña de Acceso (inscripción / código)
       if (!isUserEditingForm() && currentTab !== "acceso") {
         renderCurrentTab();
       }
@@ -540,7 +643,7 @@
     }
 
     async function fetchFromSupabase(showSpinner) {
-      if (!supabaseClient || isSavingRemote || isApplyingRemote) return;
+      if (isDemoMode || !supabaseClient || isSavingRemote || isApplyingRemote) return;
       if (showSpinner) updateStatusBadge("SYNCING");
 
       try {
@@ -567,8 +670,16 @@
     }
 
     async function pushStateToSupabase(showSuccessToast) {
-      saveLocalState();
       updateHeaderTeamsCount();
+
+      if (isDemoMode) {
+        if (showSuccessToast) {
+          showToast("Modo Demo: los cambios son locales y no afectan al torneo real.", "warn");
+        }
+        return true;
+      }
+
+      saveLocalState();
 
       if (!supabaseClient) {
         updateStatusBadge("LOCAL");
@@ -617,7 +728,7 @@
     }
 
     /* =========================================================================
-       7. NAVEGACIÓN Y RENDERIZADO
+       9. NAVEGACIÓN Y RENDERIZADO
        ========================================================================= */
     function switchTab(tabId) {
       currentTab = tabId;
@@ -669,7 +780,7 @@
     }
 
     /* =========================================================================
-       8. VISTA "ACCESO" (INICIO MINIMALISTA + FORMULARIO BIZUM)
+       10. VISTA "ACCESO" (INICIO MINIMALISTA + FORMULARIO BIZUM)
        ========================================================================= */
     function setAccessMode(mode) {
       accessMode = mode;
@@ -682,7 +793,6 @@
 
       return `
         <div class="max-w-md mx-auto space-y-5 py-2">
-          <!-- Badge + Título + Subtítulo -->
           <div class="text-center space-y-2.5">
             <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#033C64] border border-[#045E9B] text-[11px] font-extrabold text-[#E5B718]">
               <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
@@ -696,7 +806,6 @@
             </p>
           </div>
 
-          <!-- Tarjeta PWA -->
           <div class="rounded-2xl bg-[#033C64]/95 border border-[#E5B718]/50 p-3.5 shadow-lg space-y-2.5">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
@@ -728,7 +837,6 @@
             ` : ""}
           </div>
 
-          <!-- Toggle: Ya tengo código / Inscribirme -->
           <div class="grid grid-cols-2 gap-1.5 bg-[#033C64] p-1.5 rounded-2xl border border-[#045E9B]">
             <button type="button" onclick="setAccessMode('code')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${isCode ? 'bg-[#E5B718] text-[#022640] shadow' : 'text-sky-100 hover:text-white'}">
               <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
@@ -741,14 +849,13 @@
           </div>
 
           ${isCode ? `
-            <!-- Caja de Inicio de Sesión con Código -->
             <form onsubmit="handleCodeLogin(event)" class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-6 shadow-2xl space-y-4">
               <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider">
                 <span class="flex items-center gap-1.5 text-white">
                   <i data-lucide="key-round" class="w-4 h-4 text-[#E5B718]"></i>
                   <span>CÓDIGO DE ACCESO</span>
                 </span>
-                <span class="font-mono text-sky-200/70">PAREJA / ADMIN</span>
+                <span class="font-mono text-sky-200/70">PAREJA / ADMIN / DEMO</span>
               </div>
 
               <input
@@ -768,11 +875,10 @@
               </button>
 
               <p class="text-center text-[11px] text-sky-200/70 leading-relaxed pt-1">
-                ¿Aún no tienes código? Inscribe a tu pareja arriba y realiza el Bizum de ${ENTRY_FEE_EUR}€.
+                ¿Solo quieres probar la app? Usa el código <button type="button" onclick="enterDemoMode()" class="font-mono font-black text-[#E5B718] underline">rv-demo</button>.
               </p>
             </form>
           ` : `
-            <!-- Formulario de Inscripción (Bizum) -->
             <form id="inscription-form" onsubmit="handleRegisterTeam(event)" class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-6 shadow-2xl space-y-3.5">
               <div class="pb-1 border-b border-white/10">
                 <h3 class="text-base font-black text-white">Inscribir Pareja</h3>
@@ -829,7 +935,6 @@
             </form>
           `}
 
-          <!-- Botón inferior Modo TV -->
           <button type="button" onclick="switchTab('tv')" class="w-full rounded-2xl bg-[#033C64] hover:bg-[#045E9B]/60 border border-[#045E9B] p-3.5 flex items-center justify-center gap-2 text-xs font-extrabold text-white transition shadow-lg">
             <i data-lucide="tv" class="w-4 h-4 text-[#E5B718]"></i>
             <span>Abrir Pantalla Modo TV en Vivo</span>
@@ -842,7 +947,13 @@
       event.preventDefault();
       const inputVal = (event.target.accessCode.value || "").trim().toUpperCase();
 
+      if (inputVal === DEMO_CODE) {
+        enterDemoMode();
+        return;
+      }
+
       if (inputVal === ADMIN_CODE) {
+        if (isDemoMode) exitDemoMode();
         isAdminUnlocked = true;
         showToast("Acceso Administrador desbloqueado.", "success");
         switchTab("admin");
@@ -854,7 +965,7 @@
       });
 
       if (!team) {
-        showToast("Código no válido. Revisa tu código RV-XXXX.", "error");
+        showToast("Código no válido. Revisa tu código RV-XXXX o usa rv-demo.", "error");
         return;
       }
 
@@ -898,10 +1009,10 @@
       accessMode = "code";
       renderCurrentTab();
 
-      // Alerta nativa solicitada
-      window.alert(BIZUM_ALERT_MESSAGE);
+      if (!isDemoMode) {
+        window.alert(BIZUM_ALERT_MESSAGE);
+      }
 
-      // Modal limpio de respaldo con el código único y botón para copiar
       showBizumRegisteredModal(newTeam);
     }
 
@@ -914,7 +1025,7 @@
 
           <div class="space-y-1">
             <span class="inline-block px-3 py-1 rounded-full bg-[#E5B718]/20 border border-[#E5B718]/40 text-[#E5B718] text-[11px] font-extrabold uppercase tracking-wider">
-              Pendiente Bizum
+              ${isDemoMode ? "Demo · Pendiente Bizum" : "Pendiente Bizum"}
             </span>
             <h3 class="text-xl font-black text-white pt-1">${escapeHtml(BIZUM_ALERT_MESSAGE)}</h3>
             <p class="text-sm font-bold text-white pt-1">${escapeHtml(team.name)}</p>
@@ -947,7 +1058,7 @@
     }
 
     /* =========================================================================
-       9. VISTA "MI PAREJA" + SUB-PESTAÑAS + CALENDARIO FEBRERO – MAYO 2027
+       11. VISTA "MI PAREJA" + SUB-PESTAÑAS + CALENDARIO FEBRERO – MAYO 2027
        ========================================================================= */
     function setPairSubTab(subTab) {
       activePairSubTab = subTab;
@@ -1380,7 +1491,6 @@
                   </div>
                 </div>
 
-                <!-- Scoreboard Table -->
                 <div class="space-y-2">
                   <div class="grid grid-cols-12 gap-2 px-3 text-[10px] font-black uppercase tracking-wider text-sky-200/75">
                     <div class="col-span-6">PAREJA</div>
@@ -1516,7 +1626,6 @@
 
       return `
         <div class="max-w-xl mx-auto space-y-4">
-          <!-- Team Hero Card -->
           <div class="rounded-3xl bg-gradient-to-br from-[#045E9B] via-[#034C80] to-[#033C64] border border-[#2C82C9]/60 p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono text-xs font-black px-3 py-1.5 rounded-xl bg-[#022640]/90 text-[#E5B718] border border-[#E5B718]/60 tracking-wider">
@@ -1530,7 +1639,7 @@
 
               <button type="button" onclick="logoutTeam()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#022640]/85 hover:bg-[#022640] border border-white/15 text-[11px] font-extrabold text-white transition shrink-0">
                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                <span>Cambiar código</span>
+                <span>${isDemoMode ? "Salir Demo" : "Cambiar código"}</span>
               </button>
             </div>
 
@@ -1544,12 +1653,10 @@
             </div>
           </div>
 
-          <!-- Inner Horizontal Sub-Navigation Bar (6 Tabs) -->
           <div class="flex items-center gap-1 overflow-x-auto bg-[#033C64] border border-[#045E9B] p-1.5 rounded-2xl brand-scroll shadow-md">
             ${subNavHtml}
           </div>
 
-          <!-- Dynamic Sub-Tab Content -->
           ${subContentHtml}
         </div>
       `;
@@ -1685,6 +1792,10 @@
     }
 
     function logoutTeam() {
+      if (isDemoMode) {
+        exitDemoMode();
+        return;
+      }
       activeTeamId = null;
       activePairSubTab = "resumen";
       accessMode = "code";
@@ -1692,7 +1803,7 @@
     }
 
     /* =========================================================================
-       10. VISTA "ADMIN CLUB" (PROTEGIDA CON RV-ADMIN26)
+       12. VISTA "ADMIN CLUB" (PROTEGIDA CON RV-ADMIN26 + ACTAS + EXPORTACIÓN)
        ========================================================================= */
     function computeStandingsForCategory(category) {
       const catTeams = appState.teams.filter(function (t) {
@@ -1718,6 +1829,137 @@
       return rows.sort(function (a, b) {
         return b.pts - a.pts || b.pg - a.pg;
       });
+    }
+
+    function setAdminActasFilter(cat) {
+      adminActasFilter = cat;
+      renderCurrentTab();
+    }
+
+    function setAdminActasSearch(val) {
+      adminActasSearch = val || "";
+      renderCurrentTab();
+      const input = document.getElementById("admin-actas-search-input");
+      if (input) {
+        input.focus();
+        const len = input.value.length;
+        input.setSelectionRange(len, len);
+      }
+    }
+
+    async function deleteMatchActa(matchId) {
+      appState.matches = appState.matches.filter(function (m) { return m.id !== matchId; });
+      await pushStateToSupabase(false);
+      showToast("Acta eliminada y clasificación actualizada.", "warn");
+      renderCurrentTab();
+    }
+
+    function openEditMatchModal(matchId) {
+      const match = appState.matches.find(function (m) { return m.id === matchId; });
+      if (!match) return;
+      const t1 = getTeamById(match.team1Id);
+      const t2 = getTeamById(match.team2Id);
+      showModal(`
+        <form onsubmit="saveEditedMatch(event, '${escapeHtml(match.id)}')" class="p-6 space-y-4 bg-[#033C64]">
+          <div>
+            <p class="text-[11px] font-black uppercase text-[#E5B718]">${escapeHtml(match.category)} · Editar Acta</p>
+            <h3 class="text-lg font-black text-white mt-0.5">${escapeHtml(getTeamLabel(t1))} vs ${escapeHtml(getTeamLabel(t2))}</h3>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sky-100 mb-1">Marcador (ej: 6-4 6-3)</label>
+            <input type="text" name="score" required value="${escapeHtml(match.score)}" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] px-3.5 py-2.5 text-sm font-mono font-bold text-white focus:outline-none focus:border-[#E5B718]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sky-100 mb-1">Pareja Ganadora</label>
+            <select name="winnerId" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] px-3.5 py-2.5 text-sm font-bold text-white">
+              <option value="${escapeHtml(match.team1Id)}" ${match.winnerId === match.team1Id ? "selected" : ""}>${escapeHtml(getTeamLabel(t1))}</option>
+              <option value="${escapeHtml(match.team2Id)}" ${match.winnerId === match.team2Id ? "selected" : ""}>${escapeHtml(getTeamLabel(t2))}</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button type="button" onclick="closeModal()" class="py-2.5 rounded-xl bg-[#022640] border border-white/15 text-xs font-bold text-white">Cancelar</button>
+            <button type="submit" class="py-2.5 rounded-xl bg-[#E5B718] text-[#022640] text-xs font-black">Guardar Cambios</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveEditedMatch(event, matchId) {
+      event.preventDefault();
+      const newScore = event.target.score.value.trim();
+      const newWinnerId = event.target.winnerId.value;
+      appState.matches = appState.matches.map(function (m) {
+        if (m.id === matchId) {
+          return Object.assign({}, m, { score: newScore, winnerId: newWinnerId });
+        }
+        return m;
+      });
+      await pushStateToSupabase(false);
+      closeModal();
+      showToast("Acta actualizada correctamente.", "success");
+      renderCurrentTab();
+    }
+
+    function exportTeamsCsv() {
+      const headers = ["Código", "Nombre Pareja", "Jugador 1", "Jugador 2", "Categoría", "Teléfono", "Estado Bizum", "Fecha Alta"];
+      const rows = appState.teams.map(function (t) {
+        return [
+          t.code || "",
+          t.name || "",
+          t.player1 || "",
+          t.player2 || "",
+          t.category || "",
+          t.phone || "",
+          t.status === "PAID" ? "PAGADO" : "PENDIENTE",
+          t.createdAt || ""
+        ].map(function (v) {
+          return '"' + String(v).replace(/"/g, '""') + '"';
+        }).join(";");
+      });
+      const csvContent = "\uFEFF" + headers.join(";") + "\n" + rows.join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "parejas_torneo_rv_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Excel/CSV de parejas exportado.", "success");
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "backup_torneo_rv_" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Copia de seguridad JSON descargada.", "success");
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && typeof parsed === "object") {
+            appState = {
+              teams: Array.isArray(parsed.teams) ? parsed.teams : [],
+              matches: Array.isArray(parsed.matches) ? parsed.matches : [],
+              bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
+              financeEntries: Array.isArray(parsed.financeEntries) ? parsed.financeEntries : []
+            };
+            await pushStateToSupabase(true);
+            renderCurrentTab();
+          }
+        } catch (err) {
+          showToast("El archivo JSON no es válido.", "error");
+        }
+      };
+      reader.readAsText(file);
     }
 
     function renderAdminView() {
@@ -1750,6 +1992,50 @@
         .filter(function (f) { return f.type === "EXPENSE"; })
         .reduce(function (sum, f) { return sum + (Number(f.amount) || 0); }, 0);
       const netBalance = totalIncome - totalExpense;
+
+      const filteredActas = appState.matches.filter(function (m) {
+        if (adminActasFilter !== "ALL" && m.category !== adminActasFilter) return false;
+        if (adminActasSearch.trim()) {
+          const q = adminActasSearch.trim().toLowerCase();
+          const t1 = getTeamLabel(getTeamById(m.team1Id)).toLowerCase();
+          const t2 = getTeamLabel(getTeamById(m.team2Id)).toLowerCase();
+          const sc = (m.score || "").toLowerCase();
+          return t1.includes(q) || t2.includes(q) || sc.includes(q);
+        }
+        return true;
+      });
+
+      const actasRowsHtml = filteredActas.length > 0
+        ? filteredActas.map(function (m) {
+            const t1 = getTeamById(m.team1Id);
+            const t2 = getTeamById(m.team2Id);
+            const winner = getTeamById(m.winnerId);
+            return `
+              <div class="rounded-2xl bg-[#022640] border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 text-[10px]">
+                    <span class="font-black uppercase px-2 py-0.5 rounded bg-[#045E9B]/60 text-[#E5B718]">${escapeHtml(m.category)}</span>
+                    <span class="text-sky-200/70">${escapeHtml(m.date || "")} ${m.slot ? "· " + escapeHtml(m.slot) : ""}</span>
+                  </div>
+                  <p class="text-sm font-bold text-white mt-1">
+                    ${escapeHtml(getTeamLabel(t1))} <span class="text-sky-300/60 font-normal">vs</span> ${escapeHtml(getTeamLabel(t2))}
+                  </p>
+                  <p class="text-[11px] text-emerald-300 mt-0.5">
+                    Ganador: <strong>${escapeHtml(getTeamLabel(winner))}</strong> · Marcador: <span class="font-mono font-black text-[#E5B718]">${escapeHtml(m.score)}</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="openEditMatchModal('${escapeHtml(m.id)}')" class="px-2.5 py-1.5 rounded-lg bg-[#045E9B] hover:bg-[#0A74BC] text-white text-[11px] font-bold">
+                    Editar
+                  </button>
+                  <button type="button" onclick="deleteMatchActa('${escapeHtml(m.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-600 text-rose-200 text-[11px] font-bold">
+                    Borrar
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : '<p class="text-xs text-sky-200/70 text-center py-4">No hay actas registradas con este filtro.</p>';
 
       const teamsRowsHtml = appState.teams.length > 0
         ? appState.teams.map(function (t) {
@@ -1815,17 +2101,59 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-2xl font-black text-white">Panel Admin Club</h2>
-              <p class="text-xs text-sky-200/80">Gestión de Bizum, parejas, resultados, facturas PDF y Supabase.</p>
+              <p class="text-xs text-sky-200/80">Gestión completa de actas, parejas, Bizum, facturas PDF, copias de seguridad y Supabase.</p>
             </div>
-            <button type="button" onclick="handleAdminLogout()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
-              Cerrar Sesión
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportTeamsCsv()" class="px-3 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-extrabold">
+                Exportar Parejas CSV
+              </button>
+              <button type="button" onclick="exportJsonBackup()" class="px-3 py-2 rounded-xl bg-[#045E9B] hover:bg-[#0A74BC] text-white text-xs font-extrabold">
+                Backup JSON
+              </button>
+              <label class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold cursor-pointer">
+                Restaurar JSON
+                <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="handleAdminLogout()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-200 text-xs font-bold">
+                Cerrar Sesión
+              </button>
+            </div>
           </div>
 
-          <!-- 4 Tarjetas KPI -->
           ${renderKpiCardsHtml()}
 
-          <!-- Configuración Supabase -->
+          <!-- Todas las Actas de las 3 Categorías -->
+          <section class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-black text-[#E5B718] uppercase">Todas las Actas (${appState.matches.length})</h3>
+                <p class="text-[11px] text-sky-200/75">Listado en vivo de todos los partidos subidos en Avanzado, Intermedio y Principiante.</p>
+              </div>
+              <input
+                id="admin-actas-search-input"
+                type="text"
+                value="${escapeHtml(adminActasSearch)}"
+                oninput="setAdminActasSearch(this.value)"
+                placeholder="Buscar pareja o marcador..."
+                class="w-full sm:w-64 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#E5B718]"
+              />
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 bg-[#022640] p-1 rounded-xl border border-white/10 w-fit">
+              <button type="button" onclick="setAdminActasFilter('ALL')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold ${adminActasFilter === 'ALL' ? 'bg-[#E5B718] text-[#022640]' : 'text-sky-100'}">Todas</button>
+              ${CATEGORIES.map(function (cat) {
+                return '<button type="button" onclick="setAdminActasFilter(\'' + escapeHtml(cat) + '\')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold ' +
+                  (adminActasFilter === cat ? 'bg-[#E5B718] text-[#022640]' : 'text-sky-100') +
+                  '">' + escapeHtml(cat) + '</button>';
+              }).join("")}
+            </div>
+
+            <div class="space-y-2 max-h-96 overflow-y-auto pr-1 brand-scroll">
+              ${actasRowsHtml}
+            </div>
+          </section>
+
+          <!-- Conexión Supabase -->
           <section class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -1859,7 +2187,7 @@
 
           <!-- Registrar Partido / Clasificación -->
           <section class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-4">
-            <h3 class="text-sm font-black text-[#E5B718] uppercase">Registrar Resultado de Partido</h3>
+            <h3 class="text-sm font-black text-[#E5B718] uppercase">Registrar Resultado Manual</h3>
             <form onsubmit="handleAddMatch(event)" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
               <select name="category" class="md:col-span-2 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white">
                 ${CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>'; }).join("")}
@@ -1962,6 +2290,7 @@
       event.preventDefault();
       const val = event.target.adminCode.value.trim().toUpperCase();
       if (val === ADMIN_CODE) {
+        if (isDemoMode) exitDemoMode();
         isAdminUnlocked = true;
         showToast("Acceso Administrador desbloqueado", "success");
         renderCurrentTab();
@@ -2105,7 +2434,7 @@
     }
 
     /* =========================================================================
-       11. VISTA "MODO TV" (CONECTADA AL RELOJ Y A LA AGENDA GLOBAL)
+       13. VISTA "MODO TV" (CONECTADA AL RELOJ Y A LA AGENDA GLOBAL)
        ========================================================================= */
     let tvClockTimer = null;
 
@@ -2317,7 +2646,6 @@
               </div>
             </div>
 
-            <!-- Partido actual según reloj + Próximos en Agenda -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               <div class="lg:col-span-7 flex flex-col justify-center space-y-3">
                 ${liveBlockHtml}
@@ -2333,15 +2661,12 @@
             </div>
           </div>
 
-          <!-- 4 Tarjetas KPI -->
           ${renderKpiCardsHtml()}
 
-          <!-- Clasificaciones en Vivo -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             ${catCards}
           </div>
 
-          <!-- Últimos Resultados -->
           <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-3">
             <h3 class="text-sm font-black text-[#E5B718] uppercase">Últimos Resultados</h3>
             ${recentMatches.length > 0
@@ -2375,7 +2700,7 @@
     }
 
     /* =========================================================================
-       12. ARRANQUE INICIAL
+       14. ARRANQUE INICIAL
        ========================================================================= */
     window.addEventListener("DOMContentLoaded", function () {
       const headerLogo = document.getElementById("header-logo-container");
