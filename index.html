@@ -504,18 +504,36 @@
       }
     }
 
+    function isUserEditingForm() {
+      const active = document.activeElement;
+      if (!active) return false;
+      const tag = (active.tagName || "").toUpperCase();
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    }
+
     function applyRemoteStateRow(row) {
       if (!row || !row.state || typeof row.state !== "object") return;
-      isApplyingRemote = true;
-      appState = {
+      const nextState = {
         teams: Array.isArray(row.state.teams) ? row.state.teams : [],
         matches: Array.isArray(row.state.matches) ? row.state.matches : [],
         bookings: Array.isArray(row.state.bookings) ? row.state.bookings : [],
         financeEntries: Array.isArray(row.state.financeEntries) ? row.state.financeEntries : []
       };
+
+      const changed = JSON.stringify(appState) !== JSON.stringify(nextState);
+      if (!changed) return;
+
+      isApplyingRemote = true;
+      appState = nextState;
       saveLocalState();
       updateHeaderTeamsCount();
-      renderCurrentTab();
+
+      // No re-renderizar mientras el usuario está escribiendo en un formulario
+      // ni cuando está en la pestaña de Acceso (inscripción / código)
+      if (!isUserEditingForm() && currentTab !== "acceso") {
+        renderCurrentTab();
+      }
+
       setTimeout(function () {
         isApplyingRemote = false;
       }, 150);
