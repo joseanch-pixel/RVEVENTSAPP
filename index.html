@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>III Torneo de Pádel RV · RV EVENTS</title>
+  <meta name="theme-color" content="#045E9B" />
+  <meta name="apple-mobile-web-app-title" content="RV Pádel" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- jsPDF (Facturas PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #022640;
+      color: #FFFFFF;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .brand-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .brand-scroll::-webkit-scrollbar-track {
+      background: #022640;
+    }
+
+    .brand-scroll::-webkit-scrollbar-thumb {
+      background: #045E9B;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#022640] text-white antialiased selection:bg-[#E5B718] selection:text-[#022640]">
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Modal Global -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div id="modal-content" class="w-full max-w-md rounded-3xl bg-[#033C64] border border-[#045E9B] shadow-2xl overflow-hidden"></div>
+  </div>
+
+  <!-- Cabecera Superior -->
+  <header class="sticky top-0 z-40 bg-[#045E9B] border-b border-white/15 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Logo RV EVENTS + Título -->
+      <button type="button" onclick="switchTab('acceso')" class="flex items-center gap-3 text-left group">
+        <div id="header-logo-container" class="w-11 h-11 rounded-xl overflow-hidden shadow-md border border-white/20 shrink-0"></div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-tight">
+            III Torneo de Pádel RV
+          </h1>
+          <div class="flex flex-wrap items-center gap-2 mt-0.5">
+            <span class="text-xs text-sky-100/90">
+              Organiza <strong class="text-[#E5B718]">RV EVENTS</strong> ·
+              <span id="header-teams-count">0 parejas inscritas</span>
+            </span>
+            <span id="supa-status-badge" class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#022640]/80 text-sky-200 border border-white/15">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-300"></span>
+              <span>CONECTANDO...</span>
+            </span>
+          </div>
+        </div>
+      </button>
+
+      <!-- Navegación Principal (3 pestañas) -->
+      <nav id="main-nav" class="flex items-center gap-1.5 bg-[#022640]/85 p-1.5 rounded-2xl border border-white/10 w-full sm:w-auto">
+        <button type="button" data-tab="acceso" onclick="switchTab('acceso')" class="nav-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span>Acceso</span>
+        </button>
+        <button type="button" data-tab="admin" onclick="switchTab('admin')" class="nav-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Admin Club</span>
+        </button>
+        <button type="button" data-tab="tv" onclick="switchTab('tv')" class="nav-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="tv" class="w-3.5 h-3.5"></i>
+          <span>Modo TV</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido Dinámico -->
+  <main id="app-content" class="max-w-7xl mx-auto px-4 py-6"></main>
+
+  <!-- Pie de página -->
+  <footer class="border-t border-white/10 bg-[#022640] py-6 mt-10">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-sky-200/70">
+      <p>Organiza <strong class="text-[#E5B718]">RV EVENTS</strong> · rvevents.website</p>
+      <p>Center Court RV · Calendario Febrero – Mayo 2027</p>
+    </div>
+  </footer>
+
+  <!-- Generador de Icono Apple Touch -->
+  <script>
+    (function initAppleIcon() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.fillStyle = "#045E9B";
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.save();
+        ctx.translate(256, 256);
+        ctx.transform(1, 0, -0.21, 1, 0, 0);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = '900 175px Impact, "Arial Black", sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText("RV", 0, -18);
+        ctx.fillStyle = "#E5B718";
+        ctx.font = '900 132px Impact, "Arial Narrow", sans-serif';
+        ctx.fillText("EVENTS", 0, 128, 300);
+        ctx.restore();
+
+        const link = document.getElementById("dynamic-apple-icon");
+        if (link) {
+          link.href = canvas.toDataURL("image/png");
+        }
+      } catch (err) {
+        console.warn("No se pudo generar el icono Apple:", err);
+      }
+    })();
+  </script>
+
+  <!-- Lógica Principal de la Aplicación -->
+  <script>
+    /* =========================================================================
+       1. CONFIGURACIÓN GENERAL DEL TORNEO
+       ========================================================================= */
+    const SUPABASE_TABLE = "torneo_rv_state";
+    const SUPABASE_ROW_ID = 1;
+
+    const ADMIN_CODE = "RV-ADMIN26";
+    const ENTRY_FEE_EUR = 7;
+    const BIZUM_NUMBER = "698 33 08 96";
+    const BIZUM_ALERT_MESSAGE = "Realizar bizum de 7€ al 698 33 08 96";
+
+    const CATEGORIES = ["Avanzado", "Intermedio", "Principiante"];
+
+    const BOOKING_MONTHS = [
+      { id: "2027-02", label: "Febrero 2027", days: 28 },
+      { id: "2027-03", label: "Marzo 2027", days: 31 },
+      { id: "2027-04", label: "Abril 2027", days: 30 },
+      { id: "2027-05", label: "Mayo 2027", days: 31 }
+    ];
+
+    const TIME_SLOTS = [
+      "09:00",
+      "10:30",
+      "12:00",
+      "16:00",
+      "17:30",
+      "19:00",
+      "20:30"
+    ];
+
+    const LS_KEYS = {
+      STATE: "rv_torneo_state_v2027",
+      SUPA_URL: "rv_supabase_url_v2027",
+      SUPA_KEY: "rv_supabase_key_v2027"
+    };
+
+    /* =========================================================================
+       2. ESTADO EN MEMORIA
+       ========================================================================= */
+    let appState = {
+      teams: [],
+      matches: [],
+      bookings: [],
+      financeEntries: []
+    };
+
+    let currentTab = "acceso";
+    let accessMode = "code";
+    let activeTeamId = null;
+    let activePairSubTab = "resumen";
+    let isAdminUnlocked = false;
+    let activeBookingMonth = "2027-02";
+    let activeBookingDate = "2027-02-01";
+    let activeStandingCategory = "Avanzado";
+    let includeThirdSet = false;
+    let deferredInstallPrompt = null;
+    let showPwaHelp = false;
+
+    let supabaseClient = null;
+    let supabaseChannel = null;
+    let pollingTimer = null;
+    let isSavingRemote = false;
+    let isApplyingRemote = false;
+    let supaStatus = "LOCAL";
+    let supaErrorText = "";
+
+    /* =========================================================================
+       3. UTILIDADES GENERALES
+       ========================================================================= */
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return "";
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getTeamById(id) {
+      return appState.teams.find(function (t) { return t.id === id; }) || null;
+    }
+
+    function getTeamLabel(team) {
+      if (!team) return "Por definir";
+      if (team.name && team.name.trim()) return team.name.trim();
+      return (team.player1 || "") + " / " + (team.player2 || "");
+    }
+
+    function generatePairCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      let attempts = 0;
+      do {
+        let suffix = "";
+        for (let i = 0; i < 4; i++) {
+          suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        code = "RV-" + suffix;
+        attempts += 1;
+      } while (
+        attempts < 100 &&
+        appState.teams.some(function (t) { return t.code === code; })
+      );
+      return code;
+    }
+
+    function formatDateLabel(dateIso) {
+      if (!dateIso) return "";
+      const parts = String(dateIso).split("-");
+      if (parts.length !== 3) return dateIso;
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const d = new Date(year, month, day);
+      if (isNaN(d.getTime())) return dateIso;
+      const weekdays = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+      return weekdays[d.getDay()] + " " + String(day).padStart(2, "0") + " " + months[month];
+    }
+
+    function getRvEventsLogoSvg() {
+      return '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" aria-label="RV EVENTS">' +
+        '<rect width="200" height="200" fill="#045E9B" />' +
+        '<g transform="skewX(-12) translate(22, 0)">' +
+        '<text x="96" y="92" text-anchor="middle" fill="#FFFFFF" font-family="Impact, Arial Black, sans-serif" font-weight="900" font-size="66" letter-spacing="-1">RV</text>' +
+        '<text x="96" y="150" text-anchor="middle" fill="#E5B718" font-family="Impact, Arial Narrow, sans-serif" font-weight="900" font-size="54" textLength="112" lengthAdjust="spacingAndGlyphs">EVENTS</text>' +
+        '</g></svg>';
+    }
+
+    function updateHeaderTeamsCount() {
+      const el = document.getElementById("header-teams-count");
+      if (!el) return;
+      const count = appState.teams.length;
+      el.textContent = count === 1 ? "1 pareja inscrita" : count + " parejas inscritas";
+    }
+
+    function showToast(message, type) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      let colorClasses = "bg-[#033C64] border-[#045E9B] text-white";
+      if (type === "success") colorClasses = "bg-emerald-600/95 border-emerald-400 text-white";
+      else if (type === "error") colorClasses = "bg-rose-600/95 border-rose-400 text-white";
+      else if (type === "warn") colorClasses = "bg-[#E5B718] border-amber-300 text-[#022640]";
+
+      toast.className = "pointer-events-auto rounded-2xl border px-4 py-3 text-xs font-extrabold shadow-2xl transition-all duration-300 " + colorClasses;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(function () {
+        toast.style.opacity = "0";
+        setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 300);
+      }, 3600);
+    }
+
+    function showModal(innerHtml) {
+      const backdrop = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      if (!backdrop || !content) return;
+      content.innerHTML = innerHtml;
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById("modal-backdrop");
+      if (!backdrop) return;
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("flex");
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      try {
+        const tempInput = document.createElement("textarea");
+        tempInput.value = text;
+        tempInput.style.position = "fixed";
+        tempInput.style.left = "-9999px";
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+        showToast(successMsg || "Copiado al portapapeles", "success");
+      } catch (err) {
+        showToast("No se pudo copiar automáticamente.", "warn");
+      }
+    }
+
+    /* =========================================================================
+       4. TARJETAS KPI REUTILIZABLES
+       ========================================================================= */
+    function renderKpiCardsHtml() {
+      const paidCount = appState.teams.filter(function (t) { return t.status === "PAID"; }).length;
+      return `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="rounded-2xl bg-[#033C64] border border-[#045E9B] p-4 shadow-md">
+            <p class="text-xs font-semibold text-sky-200/80">Parejas Inscritas</p>
+            <p class="text-2xl sm:text-3xl font-black text-white mt-1">${appState.teams.length}</p>
+          </div>
+          <div class="rounded-2xl bg-[#033C64] border border-[#045E9B] p-4 shadow-md">
+            <p class="text-xs font-semibold text-sky-200/80">Bizum Confirmados</p>
+            <p class="text-2xl sm:text-3xl font-black text-[#E5B718] mt-1">${paidCount}</p>
+          </div>
+          <div class="rounded-2xl bg-[#033C64] border border-[#045E9B] p-4 shadow-md">
+            <p class="text-xs font-semibold text-sky-200/80">Partidos Registrados</p>
+            <p class="text-2xl sm:text-3xl font-black text-white mt-1">${appState.matches.length}</p>
+          </div>
+          <div class="rounded-2xl bg-[#033C64] border border-[#045E9B] p-4 shadow-md">
+            <p class="text-xs font-semibold text-sky-200/80">Reservas de Pista</p>
+            <p class="text-2xl sm:text-3xl font-black text-emerald-300 mt-1">${appState.bookings.length}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       5. INSTALACIÓN PWA
+       ========================================================================= */
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+    });
+
+    async function handleInstallPwa() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          deferredInstallPrompt = null;
+          showToast("App RV Pádel instalada en tu pantalla de inicio.", "success");
+        }
+        return;
+      }
+      showPwaHelp = !showPwaHelp;
+      renderCurrentTab();
+    }
+
+    /* =========================================================================
+       6. PERSISTENCIA LOCAL + SUPABASE REALTIME (torneo_rv_state, id=1)
+       ========================================================================= */
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LS_KEYS.STATE);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          appState = {
+            teams: Array.isArray(parsed.teams) ? parsed.teams : [],
+            matches: Array.isArray(parsed.matches) ? parsed.matches : [],
+            bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
+            financeEntries: Array.isArray(parsed.financeEntries) ? parsed.financeEntries : []
+          };
+        }
+      } catch (err) {
+        console.warn("Error leyendo localStorage:", err);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LS_KEYS.STATE, JSON.stringify(appState));
+      } catch (err) {
+        console.warn("Error guardando en localStorage:", err);
+      }
+    }
+
+    function getSupabaseConfig() {
+      try {
+        return {
+          url: (localStorage.getItem(LS_KEYS.SUPA_URL) || "").trim(),
+          key: (localStorage.getItem(LS_KEYS.SUPA_KEY) || "").trim()
+        };
+      } catch (err) {
+        return { url: "", key: "" };
+      }
+    }
+
+    function updateStatusBadge(status, detail) {
+      supaStatus = status;
+      supaErrorText = detail || "";
+      const badge = document.getElementById("supa-status-badge");
+      if (!badge) return;
+
+      if (status === "LIVE") {
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>EN VIVO</span>';
+      } else if (status === "SAVING") {
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E5B718]/20 text-[#E5B718] border border-[#E5B718]/40";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#E5B718]"></span><span>GUARDANDO</span>';
+      } else if (status === "SYNCING") {
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/40";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-300"></span><span>SINCRONIZANDO</span>';
+      } else if (status === "ERROR") {
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>ERROR SUPABASE</span>';
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/25 text-sky-100 border border-white/15";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-300"></span><span>MODO LOCAL</span>';
+      }
+    }
+
+    function initSupabase() {
+      const cfg = getSupabaseConfig();
+      if (!cfg.url || !cfg.key || !window.supabase) {
+        supabaseClient = null;
+        updateStatusBadge("LOCAL", "");
+        return;
+      }
+
+      try {
+        if (pollingTimer) {
+          clearInterval(pollingTimer);
+          pollingTimer = null;
+        }
+        if (supabaseChannel && supabaseClient) {
+          try {
+            supabaseClient.removeChannel(supabaseChannel);
+          } catch (err) {
+            console.warn(err);
+          }
+          supabaseChannel = null;
+        }
+
+        supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+        updateStatusBadge("SYNCING");
+        fetchFromSupabase(true);
+
+        pollingTimer = setInterval(function () {
+          fetchFromSupabase(false);
+        }, 6000);
+
+        supabaseChannel = supabaseClient
+          .channel("torneo-rv-state-channel")
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: SUPABASE_TABLE,
+              filter: "id=eq." + SUPABASE_ROW_ID
+            },
+            function (payload) {
+              if (isSavingRemote || !payload || !payload.new) return;
+              applyRemoteStateRow(payload.new);
+            }
+          )
+          .subscribe();
+      } catch (err) {
+        updateStatusBadge("ERROR", err.message || "Error inicializando Supabase");
+      }
+    }
+
+    function applyRemoteStateRow(row) {
+      if (!row || !row.state || typeof row.state !== "object") return;
+      isApplyingRemote = true;
+      appState = {
+        teams: Array.isArray(row.state.teams) ? row.state.teams : [],
+        matches: Array.isArray(row.state.matches) ? row.state.matches : [],
+        bookings: Array.isArray(row.state.bookings) ? row.state.bookings : [],
+        financeEntries: Array.isArray(row.state.financeEntries) ? row.state.financeEntries : []
+      };
+      saveLocalState();
+      updateHeaderTeamsCount();
+      renderCurrentTab();
+      setTimeout(function () {
+        isApplyingRemote = false;
+      }, 150);
+    }
+
+    async function fetchFromSupabase(showSpinner) {
+      if (!supabaseClient || isSavingRemote || isApplyingRemote) return;
+      if (showSpinner) updateStatusBadge("SYNCING");
+
+      try {
+        const result = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .select("id, state")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (result.error) {
+          updateStatusBadge("ERROR", result.error.message || "Error leyendo torneo_rv_state");
+          return;
+        }
+
+        if (result.data && result.data.state) {
+          applyRemoteStateRow(result.data);
+          updateStatusBadge("LIVE");
+        } else {
+          await pushStateToSupabase(false);
+        }
+      } catch (err) {
+        updateStatusBadge("ERROR", err.message || "Error de conexión con Supabase");
+      }
+    }
+
+    async function pushStateToSupabase(showSuccessToast) {
+      saveLocalState();
+      updateHeaderTeamsCount();
+
+      if (!supabaseClient) {
+        updateStatusBadge("LOCAL");
+        return false;
+      }
+
+      isSavingRemote = true;
+      updateStatusBadge("SAVING");
+
+      try {
+        const result = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .upsert(
+            {
+              id: SUPABASE_ROW_ID,
+              state: appState,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "id" }
+          );
+
+        if (result.error) {
+          updateStatusBadge("ERROR", result.error.message || "Error guardando en Supabase");
+          if (showSuccessToast) {
+            showToast("Error guardando en Supabase: " + result.error.message, "error");
+          }
+          return false;
+        }
+
+        updateStatusBadge("LIVE");
+        if (showSuccessToast) {
+          showToast("Datos sincronizados en Supabase", "success");
+        }
+        return true;
+      } catch (err) {
+        updateStatusBadge("ERROR", err.message || "Error de red al guardar");
+        if (showSuccessToast) {
+          showToast("Error de red al guardar en Supabase", "error");
+        }
+        return false;
+      } finally {
+        setTimeout(function () {
+          isSavingRemote = false;
+        }, 400);
+      }
+    }
+
+    /* =========================================================================
+       7. NAVEGACIÓN Y RENDERIZADO
+       ========================================================================= */
+    function switchTab(tabId) {
+      currentTab = tabId;
+      updateActiveNavButtons();
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateActiveNavButtons() {
+      const buttons = document.querySelectorAll(".nav-btn");
+      buttons.forEach(function (btn) {
+        const tab = btn.getAttribute("data-tab");
+        const isActive = tab === currentTab || (tab === "acceso" && currentTab === "pareja");
+
+        if (tab === "acceso") {
+          const labelSpan = btn.querySelector("span");
+          if (labelSpan) {
+            labelSpan.textContent = activeTeamId ? "Mi Pareja" : "Acceso";
+          }
+        }
+
+        if (isActive) {
+          btn.className = "nav-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-[#E5B718] text-[#022640] shadow";
+        } else {
+          btn.className = "nav-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 text-sky-100 hover:bg-white/10 hover:text-white";
+        }
+      });
+    }
+
+    function renderCurrentTab() {
+      const container = document.getElementById("app-content");
+      if (!container) return;
+
+      updateHeaderTeamsCount();
+
+      if (currentTab === "acceso") {
+        container.innerHTML = renderAccesoView();
+      } else if (currentTab === "pareja") {
+        container.innerHTML = renderMiParejaView();
+      } else if (currentTab === "admin") {
+        container.innerHTML = renderAdminView();
+      } else if (currentTab === "tv") {
+        container.innerHTML = renderTvModeView();
+      }
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    /* =========================================================================
+       8. VISTA "ACCESO" (INICIO MINIMALISTA + FORMULARIO BIZUM)
+       ========================================================================= */
+    function setAccessMode(mode) {
+      accessMode = mode;
+      renderCurrentTab();
+    }
+
+    function renderAccesoView() {
+      const isCode = accessMode === "code";
+      const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent || "");
+
+      return `
+        <div class="max-w-md mx-auto space-y-5 py-2">
+          <!-- Badge + Título + Subtítulo -->
+          <div class="text-center space-y-2.5">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#033C64] border border-[#045E9B] text-[11px] font-extrabold text-[#E5B718]">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              <span>Center Court RV · Temporada 26/27</span>
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              III Torneo de Pádel RV
+            </h2>
+            <p class="text-xs sm:text-sm text-sky-100/80 max-w-sm mx-auto">
+              Accede con el código personal de tu pareja o inscribe a tu equipo ahora mismo.
+            </p>
+          </div>
+
+          <!-- Tarjeta PWA -->
+          <div class="rounded-2xl bg-[#033C64]/95 border border-[#E5B718]/50 p-3.5 shadow-lg space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-[#E5B718]/15 border border-[#E5B718]/50 flex items-center justify-center text-[#E5B718] shrink-0">
+                  <i data-lucide="smartphone" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-white">Usar como App en tu Móvil</p>
+                  <p class="text-[11px] text-sky-200/75 leading-tight">Acceso directo con icono oficial de RV EVENTS</p>
+                </div>
+              </div>
+              <button type="button" onclick="handleInstallPwa()" class="px-3.5 py-2 rounded-xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-xs flex items-center gap-1.5 shrink-0 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Instalar</span>
+              </button>
+            </div>
+
+            ${showPwaHelp ? `
+              <div class="rounded-xl bg-[#022640] border border-[#045E9B] p-3 text-[11px] text-sky-100 space-y-1">
+                ${isIos ? `
+                  <p class="font-extrabold text-[#E5B718]">En iPhone (Safari):</p>
+                  <p>1. Pulsa el botón <strong>Compartir</strong> en la barra inferior.</p>
+                  <p>2. Elige <strong>"Añadir a pantalla de inicio"</strong>.</p>
+                ` : `
+                  <p class="font-extrabold text-[#E5B718]">En Android / Navegador:</p>
+                  <p>Abre el menú (⋮) del navegador y pulsa <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</p>
+                `}
+              </div>
+            ` : ""}
+          </div>
+
+          <!-- Toggle: Ya tengo código / Inscribirme -->
+          <div class="grid grid-cols-2 gap-1.5 bg-[#033C64] p-1.5 rounded-2xl border border-[#045E9B]">
+            <button type="button" onclick="setAccessMode('code')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${isCode ? 'bg-[#E5B718] text-[#022640] shadow' : 'text-sky-100 hover:text-white'}">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              <span>Ya tengo código</span>
+            </button>
+            <button type="button" onclick="setAccessMode('register')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${!isCode ? 'bg-[#E5B718] text-[#022640] shadow' : 'text-sky-100 hover:text-white'}">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>Inscribirme</span>
+            </button>
+          </div>
+
+          ${isCode ? `
+            <!-- Caja de Inicio de Sesión con Código -->
+            <form onsubmit="handleCodeLogin(event)" class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-6 shadow-2xl space-y-4">
+              <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider">
+                <span class="flex items-center gap-1.5 text-white">
+                  <i data-lucide="key-round" class="w-4 h-4 text-[#E5B718]"></i>
+                  <span>CÓDIGO DE ACCESO</span>
+                </span>
+                <span class="font-mono text-sky-200/70">PAREJA / ADMIN</span>
+              </div>
+
+              <input
+                id="access-code-input"
+                type="text"
+                name="accessCode"
+                required
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="INTRODUCE TU CÓDIGO"
+                class="w-full rounded-2xl bg-[#022640] border-2 border-[#045E9B] focus:border-[#E5B718] px-4 py-4 text-center font-mono text-lg sm:text-xl font-black tracking-widest text-white uppercase placeholder:text-sky-200/35 focus:outline-none transition"
+              />
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#E5B718]/20 transition">
+                <span>Entrar con mi Código →</span>
+              </button>
+
+              <p class="text-center text-[11px] text-sky-200/70 leading-relaxed pt-1">
+                ¿Aún no tienes código? Inscribe a tu pareja arriba y realiza el Bizum de ${ENTRY_FEE_EUR}€.
+              </p>
+            </form>
+          ` : `
+            <!-- Formulario de Inscripción (Bizum) -->
+            <form id="inscription-form" onsubmit="handleRegisterTeam(event)" class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-6 shadow-2xl space-y-3.5">
+              <div class="pb-1 border-b border-white/10">
+                <h3 class="text-base font-black text-white">Inscribir Pareja</h3>
+                <p class="text-[11px] text-sky-200/80">
+                  Cuota: <strong class="text-[#E5B718]">${ENTRY_FEE_EUR}€ por Bizum</strong> al <strong class="text-white">${BIZUM_NUMBER}</strong>
+                </p>
+              </div>
+
+              <div>
+                <label for="team-name" class="block text-[11px] font-bold text-sky-100 mb-1">
+                  Nombre de la pareja <span class="text-[#E5B718]">*</span>
+                </label>
+                <input id="team-name" type="text" name="teamName" required placeholder="Ej: Los Cañoneros RV" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] focus:border-[#E5B718] px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="player1" class="block text-[11px] font-bold text-sky-100 mb-1">
+                    Jugador 1 <span class="text-[#E5B718]">*</span>
+                  </label>
+                  <input id="player1" type="text" name="player1" required placeholder="Nombre y apellidos" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] focus:border-[#E5B718] px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+                </div>
+                <div>
+                  <label for="player2" class="block text-[11px] font-bold text-sky-100 mb-1">
+                    Jugador 2 <span class="text-[#E5B718]">*</span>
+                  </label>
+                  <input id="player2" type="text" name="player2" required placeholder="Nombre y apellidos" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] focus:border-[#E5B718] px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="category" class="block text-[11px] font-bold text-sky-100 mb-1">
+                    Categoría <span class="text-[#E5B718]">*</span>
+                  </label>
+                  <select id="category" name="category" required class="w-full rounded-xl bg-[#022640] border border-[#045E9B] focus:border-[#E5B718] px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                    ${CATEGORIES.map(function (c) {
+                      return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+                    }).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label for="phone" class="block text-[11px] font-bold text-sky-100 mb-1">
+                    Teléfono / WhatsApp <span class="text-[#E5B718]">*</span>
+                  </label>
+                  <input id="phone" type="tel" name="phone" required placeholder="Ej: 600 123 456" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] focus:border-[#E5B718] px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-sm flex items-center justify-center gap-2 shadow-lg transition mt-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Inscribir Pareja</span>
+              </button>
+            </form>
+          `}
+
+          <!-- Botón inferior Modo TV -->
+          <button type="button" onclick="switchTab('tv')" class="w-full rounded-2xl bg-[#033C64] hover:bg-[#045E9B]/60 border border-[#045E9B] p-3.5 flex items-center justify-center gap-2 text-xs font-extrabold text-white transition shadow-lg">
+            <i data-lucide="tv" class="w-4 h-4 text-[#E5B718]"></i>
+            <span>Abrir Pantalla Modo TV en Vivo</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function handleCodeLogin(event) {
+      event.preventDefault();
+      const inputVal = (event.target.accessCode.value || "").trim().toUpperCase();
+
+      if (inputVal === ADMIN_CODE) {
+        isAdminUnlocked = true;
+        showToast("Acceso Administrador desbloqueado.", "success");
+        switchTab("admin");
+        return;
+      }
+
+      const team = appState.teams.find(function (t) {
+        return t.code && t.code.toUpperCase() === inputVal;
+      });
+
+      if (!team) {
+        showToast("Código no válido. Revisa tu código RV-XXXX.", "error");
+        return;
+      }
+
+      activeTeamId = team.id;
+      activePairSubTab = "resumen";
+      showToast("Bienvenido/a, " + (team.name || getTeamLabel(team)), "success");
+      switchTab("pareja");
+    }
+
+    async function handleRegisterTeam(event) {
+      event.preventDefault();
+      const form = event.target;
+
+      const teamName = form.teamName.value.trim();
+      const player1 = form.player1.value.trim();
+      const player2 = form.player2.value.trim();
+      const category = form.category.value;
+      const phone = form.phone.value.trim();
+
+      if (!teamName || !player1 || !player2 || !category || !phone) {
+        showToast("Completa todos los campos obligatorios.", "warn");
+        return;
+      }
+
+      const newCode = generatePairCode();
+      const newTeam = {
+        id: "team-" + Date.now(),
+        name: teamName,
+        player1: player1,
+        player2: player2,
+        category: category,
+        phone: phone,
+        status: "PENDING",
+        code: newCode,
+        createdAt: new Date().toLocaleDateString("es-ES")
+      };
+
+      appState.teams = appState.teams.concat([newTeam]);
+      await pushStateToSupabase(false);
+      form.reset();
+      accessMode = "code";
+      renderCurrentTab();
+
+      // Alerta nativa solicitada
+      window.alert(BIZUM_ALERT_MESSAGE);
+
+      // Modal limpio de respaldo con el código único y botón para copiar
+      showBizumRegisteredModal(newTeam);
+    }
+
+    function showBizumRegisteredModal(team) {
+      showModal(`
+        <div class="p-6 text-center space-y-5 bg-[#033C64]">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-[#E5B718]/20 border-2 border-[#E5B718] flex items-center justify-center text-[#E5B718] shadow-lg">
+            <i data-lucide="smartphone" class="w-8 h-8"></i>
+          </div>
+
+          <div class="space-y-1">
+            <span class="inline-block px-3 py-1 rounded-full bg-[#E5B718]/20 border border-[#E5B718]/40 text-[#E5B718] text-[11px] font-extrabold uppercase tracking-wider">
+              Pendiente Bizum
+            </span>
+            <h3 class="text-xl font-black text-white pt-1">${escapeHtml(BIZUM_ALERT_MESSAGE)}</h3>
+            <p class="text-sm font-bold text-white pt-1">${escapeHtml(team.name)}</p>
+            <p class="text-xs text-sky-100/85">${escapeHtml(team.player1)} / ${escapeHtml(team.player2)} · ${escapeHtml(team.category)}</p>
+          </div>
+
+          <div class="bg-[#022640] border-2 border-[#E5B718] rounded-2xl p-4 space-y-2 shadow-inner">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-sky-200/80">Tu Código de Acceso</p>
+            <p class="font-mono text-3xl font-black tracking-widest text-[#E5B718]">${escapeHtml(team.code)}</p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="copyTextToClipboard('${escapeHtml(team.code)}', 'Código ${escapeHtml(team.code)} copiado')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#045E9B] hover:bg-[#0A74BC] text-white text-xs font-bold border border-white/15 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar código
+              </button>
+              <button type="button" onclick="copyTextToClipboard('${BIZUM_NUMBER}', 'Teléfono Bizum copiado')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition">
+                <i data-lucide="phone" class="w-3.5 h-3.5"></i> Copiar Bizum
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button type="button" onclick="activeTeamId = '${escapeHtml(team.id)}'; activePairSubTab = 'resumen'; closeModal(); switchTab('pareja');" class="flex-1 py-3 rounded-xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-xs">
+              Ir a Mi Pareja
+            </button>
+            <button type="button" onclick="closeModal();" class="flex-1 py-3 rounded-xl bg-[#022640] border border-white/15 text-sky-100 font-bold text-xs">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       9. VISTA "MI PAREJA" + SUB-PESTAÑAS + CALENDARIO FEBRERO – MAYO 2027
+       ========================================================================= */
+    function setPairSubTab(subTab) {
+      activePairSubTab = subTab;
+      renderCurrentTab();
+    }
+
+    function parseGamesDiff(scoreStr, isTeam1) {
+      if (!scoreStr) return 0;
+      let diff = 0;
+      const parts = String(scoreStr).trim().split(/\s+/);
+      parts.forEach(function (part) {
+        const pair = part.split("-");
+        if (pair.length === 2) {
+          const g1 = parseInt(pair[0], 10);
+          const g2 = parseInt(pair[1], 10);
+          if (!isNaN(g1) && !isNaN(g2)) {
+            diff += isTeam1 ? (g1 - g2) : (g2 - g1);
+          }
+        }
+      });
+      return diff;
+    }
+
+    function computeTeamStats(teamId, category) {
+      let pj = 0;
+      let pg = 0;
+      let pp = 0;
+      let diff = 0;
+
+      appState.matches.forEach(function (m) {
+        if (m.category !== category || m.status !== "FINISHED") return;
+        const isTeam1 = m.team1Id === teamId;
+        const isTeam2 = m.team2Id === teamId;
+        if (!isTeam1 && !isTeam2) return;
+
+        pj += 1;
+        if (m.winnerId === teamId) pg += 1;
+        else pp += 1;
+        diff += parseGamesDiff(m.score, isTeam1);
+      });
+
+      return {
+        pj: pj,
+        pg: pg,
+        pp: pp,
+        diff: diff,
+        pts: pg * 3
+      };
+    }
+
+    async function handleTeamAddActa(event) {
+      event.preventDefault();
+      const team = activeTeamId ? getTeamById(activeTeamId) : null;
+      if (!team) {
+        showToast("Debes iniciar sesión con una pareja.", "error");
+        return;
+      }
+
+      const form = event.target;
+      const bookingId = form.bookingId ? form.bookingId.value : "";
+      const opponentId = form.opponentId.value;
+      const matchDate = form.matchDate ? form.matchDate.value : activeBookingDate;
+      const matchSlot = form.matchSlot ? form.matchSlot.value : TIME_SLOTS[0];
+      const useThirdSet = Boolean(form.includeSet3 && form.includeSet3.checked);
+
+      if (!opponentId || opponentId === team.id) {
+        showToast("Selecciona una pareja rival válida.", "warn");
+        return;
+      }
+
+      const s1a = parseInt(form.s1a.value, 10);
+      const s1b = parseInt(form.s1b.value, 10);
+      const s2a = parseInt(form.s2a.value, 10);
+      const s2b = parseInt(form.s2b.value, 10);
+
+      if ([s1a, s1b, s2a, s2b].some(function (n) { return isNaN(n) || n < 0; })) {
+        showToast("Introduce marcadores válidos para Set 1 y Set 2.", "warn");
+        return;
+      }
+
+      let setsWonA = 0;
+      let setsWonB = 0;
+      const scoreParts = [s1a + "-" + s1b, s2a + "-" + s2b];
+
+      if (s1a > s1b) setsWonA += 1;
+      else if (s1b > s1a) setsWonB += 1;
+
+      if (s2a > s2b) setsWonA += 1;
+      else if (s2b > s2a) setsWonB += 1;
+
+      if (useThirdSet) {
+        const s3a = parseInt(form.s3a.value, 10);
+        const s3b = parseInt(form.s3b.value, 10);
+        if (isNaN(s3a) || isNaN(s3b) || s3a < 0 || s3b < 0) {
+          showToast("Introduce marcadores válidos para el 3er Set / Super Tie-Break.", "warn");
+          return;
+        }
+        scoreParts.push(s3a + "-" + s3b);
+        if (s3a > s3b) setsWonA += 1;
+        else if (s3b > s3a) setsWonB += 1;
+      }
+
+      if (setsWonA === setsWonB) {
+        showToast("El partido no puede terminar en empate de sets. Añade el 3er Set / Super Tie-Break.", "warn");
+        return;
+      }
+
+      const winnerId = setsWonA > setsWonB ? team.id : opponentId;
+      const score = scoreParts.join(" ");
+
+      const match = {
+        id: "m-" + Date.now(),
+        bookingId: bookingId || null,
+        category: team.category,
+        team1Id: team.id,
+        team2Id: opponentId,
+        score: score,
+        winnerId: winnerId,
+        status: "FINISHED",
+        date: formatDateLabel(matchDate),
+        slot: matchSlot
+      };
+
+      appState.matches = [match].concat(appState.matches);
+
+      if (bookingId) {
+        appState.bookings = appState.bookings.map(function (b) {
+          if (b.id === bookingId) {
+            return Object.assign({}, b, { played: true, matchId: match.id });
+          }
+          return b;
+        });
+      }
+
+      await pushStateToSupabase(false);
+      includeThirdSet = false;
+      showToast("Resultado publicado en clasificación (" + team.category + ").", "success");
+      activePairSubTab = "resumen";
+      renderCurrentTab();
+    }
+
+    function handleSelectActaBooking(bookingId) {
+      const team = activeTeamId ? getTeamById(activeTeamId) : null;
+      if (!team || !bookingId) return;
+
+      const booking = appState.bookings.find(function (b) { return b.id === bookingId; });
+      if (!booking) return;
+
+      const rivalId = booking.teamId === team.id ? booking.rivalId : booking.teamId;
+      const oppSelect = document.getElementById("acta-opponent-select");
+      const dateInput = document.getElementById("acta-date-input");
+      const slotSelect = document.getElementById("acta-slot-select");
+
+      if (oppSelect && rivalId) {
+        oppSelect.value = rivalId;
+        updateActaRivalDisplay();
+      }
+      if (dateInput && booking.date) {
+        dateInput.value = booking.date;
+      }
+      if (slotSelect && (booking.slot || booking.time)) {
+        slotSelect.value = booking.slot || booking.time;
+      }
+    }
+
+    function updateActaRivalDisplay() {
+      const oppSelect = document.getElementById("acta-opponent-select");
+      const nameEl = document.getElementById("acta-rival-name");
+      if (!oppSelect || !nameEl) return;
+      const rival = getTeamById(oppSelect.value);
+      nameEl.textContent = rival ? (rival.name || getTeamLabel(rival)) : "Rival";
+    }
+
+    function toggleThirdSet(checked) {
+      includeThirdSet = Boolean(checked);
+      const cols = document.querySelectorAll(".set3-col");
+      cols.forEach(function (el) {
+        if (includeThirdSet) {
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    function renderMiParejaView() {
+      const team = activeTeamId ? getTeamById(activeTeamId) : null;
+      if (!team) {
+        currentTab = "acceso";
+        return renderAccesoView();
+      }
+
+      const isPaid = team.status === "PAID";
+      const stats = computeTeamStats(team.id, team.category);
+
+      const myBookings = appState.bookings
+        .filter(function (b) { return b.teamId === team.id || b.rivalId === team.id; })
+        .sort(function (a, b) { return (a.date + (a.slot || a.time || "")).localeCompare(b.date + (b.slot || b.time || "")); });
+
+      const subTabs = [
+        { id: "resumen", label: "Resumen" },
+        { id: "reservar", label: "Reservar" },
+        { id: "acta", label: "+ Acta" },
+        { id: "agenda", label: "Agenda" },
+        { id: "tablas", label: "Tablas" },
+        { id: "parejas", label: "Parejas" }
+      ];
+
+      const subNavHtml = subTabs.map(function (st) {
+        const active = activePairSubTab === st.id;
+        return '<button type="button" onclick="setPairSubTab(\'' + st.id + '\')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition shrink-0 whitespace-nowrap ' +
+          (active ? 'bg-[#E5B718] text-[#022640] shadow' : 'text-sky-100 hover:bg-white/10 hover:text-white') +
+          '">' + escapeHtml(st.label) + '</button>';
+      }).join("");
+
+      let subContentHtml = "";
+
+      if (activePairSubTab === "resumen") {
+        const nextBooking = myBookings.find(function (b) { return !b.played; }) || null;
+        const bookingCardHtml = nextBooking
+          ? `
+            <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-6 text-center space-y-4 shadow-lg">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase">
+                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                <span>Próximo partido reservado</span>
+              </div>
+              <div>
+                <p class="text-lg font-black text-white">${escapeHtml(formatDateLabel(nextBooking.date))} · <span class="text-[#E5B718] font-mono">${escapeHtml(nextBooking.slot || nextBooking.time)}</span></p>
+                <p class="text-xs text-sky-100 mt-1">
+                  vs <strong class="text-[#E5B718]">${escapeHtml(nextBooking.teamId === team.id ? (nextBooking.rivalName || "Por definir") : (nextBooking.teamName || "Por definir"))}</strong>
+                </p>
+                <p class="text-xs text-sky-200/80 mt-0.5">Center Court RV · ${escapeHtml(team.category)}</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button type="button" onclick="setPairSubTab('acta')" class="px-4 py-2.5 rounded-xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-xs">
+                  + Subir Acta
+                </button>
+                <button type="button" onclick="cancelBooking('${escapeHtml(nextBooking.id)}')" class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-200 border border-rose-400/30 font-bold text-xs">
+                  Cancelar reserva
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-6 sm:p-7 text-center space-y-4 shadow-lg">
+              <p class="text-sm sm:text-base font-extrabold text-white">No tenéis ningún partido reservado todavía</p>
+              <button type="button" onclick="setPairSubTab('reservar')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-xs sm:text-sm shadow-lg transition">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                <span>Reservar en Center Court RV</span>
+              </button>
+            </div>
+          `;
+
+        const diffText = stats.diff > 0 ? "+" + stats.diff : String(stats.diff);
+
+        subContentHtml = `
+          ${bookingCardHtml}
+
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-4 shadow-lg">
+            <h3 class="text-xs font-black uppercase tracking-wider text-sky-100">
+              VUESTRO BALANCE ACUMULADO (${escapeHtml(team.category.toUpperCase())})
+            </h3>
+            <div class="grid grid-cols-4 gap-2.5">
+              <div class="rounded-2xl bg-[#022640] border border-white/10 py-3.5 px-2 text-center">
+                <p class="text-xl sm:text-2xl font-black text-white">${stats.pj}</p>
+                <p class="text-[10px] sm:text-[11px] font-semibold text-sky-200/75 mt-0.5 leading-tight">Jugados</p>
+              </div>
+              <div class="rounded-2xl bg-[#022640] border border-white/10 py-3.5 px-2 text-center">
+                <p class="text-xl sm:text-2xl font-black text-emerald-400">${stats.pg}</p>
+                <p class="text-[10px] sm:text-[11px] font-semibold text-sky-200/75 mt-0.5 leading-tight">Ganados</p>
+              </div>
+              <div class="rounded-2xl bg-[#022640] border border-white/10 py-3.5 px-2 text-center">
+                <p class="text-xl sm:text-2xl font-black text-white">${diffText}</p>
+                <p class="text-[10px] sm:text-[11px] font-semibold text-sky-200/75 mt-0.5 leading-tight">Dif. Juegos</p>
+              </div>
+              <div class="rounded-2xl bg-[#022640] border border-white/10 py-3.5 px-2 text-center">
+                <p class="text-xl sm:text-2xl font-black text-[#E5B718]">${stats.pts}</p>
+                <p class="text-[10px] sm:text-[11px] font-semibold text-sky-200/75 mt-0.5 leading-tight">Pts Totales</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (activePairSubTab === "reservar") {
+        const monthObj = BOOKING_MONTHS.find(function (m) { return m.id === activeBookingMonth; }) || BOOKING_MONTHS[0];
+
+        const dayButtons = [];
+        for (let day = 1; day <= monthObj.days; day++) {
+          const dayStr = String(day).padStart(2, "0");
+          const isoDate = monthObj.id + "-" + dayStr;
+          const selected = isoDate === activeBookingDate;
+          dayButtons.push(
+            '<button type="button" onclick="selectBookingDate(\'' + isoDate + '\')" class="px-3 py-2 rounded-xl border text-xs transition shrink-0 ' +
+              (selected ? 'bg-[#E5B718] text-[#022640] border-[#E5B718] font-black' : 'bg-[#022640] text-sky-100 border-[#045E9B] hover:border-[#E5B718]') +
+              '">' + escapeHtml(formatDateLabel(isoDate)) + '</button>'
+          );
+        }
+
+        const slotsHtml = TIME_SLOTS.map(function (slot) {
+          const booking = appState.bookings.find(function (b) {
+            return b.date === activeBookingDate && (b.slot === slot || b.time === slot);
+          });
+
+          if (booking) {
+            const isMine = booking.teamId === team.id || booking.rivalId === team.id;
+            const bookedTeam = getTeamById(booking.teamId);
+            const rivalTeam = booking.rivalId ? getTeamById(booking.rivalId) : null;
+            const pairLabel = (bookedTeam ? (bookedTeam.name || getTeamLabel(bookedTeam)) : (booking.teamName || "Ocupada")) +
+              (rivalTeam ? " vs " + (rivalTeam.name || getTeamLabel(rivalTeam)) : (booking.rivalName ? " vs " + booking.rivalName : ""));
+            return `
+              <div class="rounded-2xl bg-[#022640] border ${isMine ? 'border-[#E5B718]' : 'border-white/10'} p-3.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-mono text-sm font-black text-[#E5B718]">${escapeHtml(slot)}</p>
+                  <p class="text-xs font-bold text-white truncate">${escapeHtml(pairLabel)}</p>
+                </div>
+                ${isMine
+                  ? '<button type="button" onclick="cancelBooking(\'' + escapeHtml(booking.id) + '\')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-600 text-rose-200 border border-rose-400/30 text-[10px] font-black shrink-0">Cancelar</button>'
+                  : '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-300 border border-rose-400/30 shrink-0">OCUPADA</span>'}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="rounded-2xl bg-[#022640]/90 border border-[#045E9B] p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <p class="font-mono text-sm font-black text-white">${escapeHtml(slot)}</p>
+                <p class="text-[11px] font-semibold text-emerald-300">Pista libre</p>
+              </div>
+              <button type="button" onclick="openBookingModal('${escapeHtml(activeBookingDate)}', '${escapeHtml(slot)}')" class="px-3 py-1.5 rounded-xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] text-xs font-black transition shrink-0">
+                Reservar
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        subContentHtml = `
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-4 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-white">Reservar en Center Court RV</h3>
+                <p class="text-xs text-sky-200/75">Febrero – Mayo 2027 · Mismo horario entre semana y fines de semana.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 bg-[#022640] p-1 rounded-xl border border-white/10">
+                ${BOOKING_MONTHS.map(function (m) {
+                  const active = m.id === activeBookingMonth;
+                  return '<button type="button" onclick="selectBookingMonth(\'' + m.id + '\')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition ' +
+                    (active ? 'bg-[#E5B718] text-[#022640]' : 'text-sky-100 hover:bg-white/10') +
+                    '">' + escapeHtml(m.label) + '</button>';
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto pb-2 brand-scroll">
+              ${dayButtons.join("")}
+            </div>
+
+            <div>
+              <p class="text-xs font-black text-[#E5B718] mb-3">
+                Horarios disponibles · ${escapeHtml(formatDateLabel(activeBookingDate))}
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${slotsHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (activePairSubTab === "acta") {
+        const rivals = appState.teams.filter(function (t) {
+          return t.category === team.category && t.id !== team.id;
+        });
+
+        const unplayedBookings = appState.bookings.filter(function (b) {
+          const involvesMe = b.teamId === team.id || b.rivalId === team.id;
+          const alreadyHasMatch = b.played || appState.matches.some(function (m) {
+            return m.bookingId && m.bookingId === b.id;
+          });
+          return involvesMe && !alreadyHasMatch;
+        });
+
+        const defaultRivalName = rivals.length > 0 ? (rivals[0].name || getTeamLabel(rivals[0])) : "Rival";
+
+        subContentHtml = `
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-4 shadow-lg">
+            <div class="space-y-1">
+              <p class="text-[11px] font-black uppercase tracking-wider text-[#E5B718]">
+                CATEGORÍA ${escapeHtml(team.category.toUpperCase())}
+              </p>
+              <h3 class="text-lg font-black text-white">Añadir Resultado del Partido</h3>
+              <p class="text-xs text-sky-200/80">
+                Al guardar, el marcador actualizará automáticamente la tabla general de tu categoría.
+              </p>
+            </div>
+
+            ${rivals.length > 0 ? `
+              <form onsubmit="handleTeamAddActa(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-extrabold text-white mb-1.5">¿Qué partido habéis jugado?</label>
+                  <select name="bookingId" onchange="handleSelectActaBooking(this.value)" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] focus:border-[#E5B718] px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none">
+                    <option value="">+ Nuevo partido recién jugado</option>
+                    ${unplayedBookings.map(function (b) {
+                      const otherName = b.teamId === team.id ? (b.rivalName || "Rival") : (b.teamName || "Rival");
+                      const slotVal = b.slot || b.time || "";
+                      return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(formatDateLabel(b.date)) + ' · ' + escapeHtml(slotVal) + ' vs ' + escapeHtml(otherName) + '</option>';
+                    }).join("")}
+                  </select>
+                </div>
+
+                <div class="rounded-2xl bg-[#022640] border border-white/10 p-4 space-y-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-sky-200 mb-1">Pareja Rival (${escapeHtml(team.category)})</label>
+                    <select id="acta-opponent-select" name="opponentId" required onchange="updateActaRivalDisplay()" class="w-full rounded-xl bg-[#033C64] border border-[#045E9B] focus:border-[#E5B718] px-3 py-2.5 text-xs font-bold text-white focus:outline-none">
+                      ${rivals.map(function (r) {
+                        return '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(r.name) + ' (' + escapeHtml(r.player1) + ' &amp; ' + escapeHtml(r.player2) + ')</option>';
+                      }).join("")}
+                    </select>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-bold text-sky-200 mb-1">Día</label>
+                      <input id="acta-date-input" type="date" name="matchDate" value="${escapeHtml(activeBookingDate)}" required class="w-full rounded-xl bg-[#033C64] border border-[#045E9B] focus:border-[#E5B718] px-3 py-2 text-xs font-bold text-white focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-sky-200 mb-1">Turno</label>
+                      <select id="acta-slot-select" name="matchSlot" class="w-full rounded-xl bg-[#033C64] border border-[#045E9B] focus:border-[#E5B718] px-3 py-2 text-xs font-bold text-white focus:outline-none">
+                        ${TIME_SLOTS.map(function (s) {
+                          return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
+                        }).join("")}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Scoreboard Table -->
+                <div class="space-y-2">
+                  <div class="grid grid-cols-12 gap-2 px-3 text-[10px] font-black uppercase tracking-wider text-sky-200/75">
+                    <div class="col-span-6">PAREJA</div>
+                    <div class="col-span-2 text-center">SET 1</div>
+                    <div class="col-span-2 text-center">SET 2</div>
+                    <div class="col-span-2 text-center set3-col ${includeThirdSet ? '' : 'hidden'}">SET 3</div>
+                  </div>
+
+                  <div class="grid grid-cols-12 gap-2 items-center rounded-2xl bg-[#022640] border border-[#E5B718]/40 px-3 py-2.5">
+                    <div class="col-span-6 text-xs sm:text-sm font-black text-[#E5B718] truncate">${escapeHtml(team.name)}</div>
+                    <div class="col-span-2">
+                      <input type="number" name="s1a" min="0" max="20" required value="6" class="w-full rounded-lg bg-[#033C64] border border-[#045E9B] py-1.5 text-center font-mono text-sm font-black text-white focus:outline-none focus:border-[#E5B718]" />
+                    </div>
+                    <div class="col-span-2">
+                      <input type="number" name="s2a" min="0" max="20" required value="6" class="w-full rounded-lg bg-[#033C64] border border-[#045E9B] py-1.5 text-center font-mono text-sm font-black text-white focus:outline-none focus:border-[#E5B718]" />
+                    </div>
+                    <div class="col-span-2 set3-col ${includeThirdSet ? '' : 'hidden'}">
+                      <input type="number" name="s3a" min="0" max="25" value="0" class="w-full rounded-lg bg-[#033C64] border border-[#045E9B] py-1.5 text-center font-mono text-sm font-black text-white focus:outline-none focus:border-[#E5B718]" />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-12 gap-2 items-center rounded-2xl bg-[#022640] border border-white/10 px-3 py-2.5">
+                    <div id="acta-rival-name" class="col-span-6 text-xs sm:text-sm font-black text-white truncate">${escapeHtml(defaultRivalName)}</div>
+                    <div class="col-span-2">
+                      <input type="number" name="s1b" min="0" max="20" required value="4" class="w-full rounded-lg bg-[#033C64] border border-[#045E9B] py-1.5 text-center font-mono text-sm font-black text-white focus:outline-none focus:border-[#E5B718]" />
+                    </div>
+                    <div class="col-span-2">
+                      <input type="number" name="s2b" min="0" max="20" required value="3" class="w-full rounded-lg bg-[#033C64] border border-[#045E9B] py-1.5 text-center font-mono text-sm font-black text-white focus:outline-none focus:border-[#E5B718]" />
+                    </div>
+                    <div class="col-span-2 set3-col ${includeThirdSet ? '' : 'hidden'}">
+                      <input type="number" name="s3b" min="0" max="25" value="0" class="w-full rounded-lg bg-[#033C64] border border-[#045E9B] py-1.5 text-center font-mono text-sm font-black text-white focus:outline-none focus:border-[#E5B718]" />
+                    </div>
+                  </div>
+                </div>
+
+                <label class="flex items-center gap-2.5 text-xs font-bold text-sky-100 cursor-pointer select-none">
+                  <input type="checkbox" name="includeSet3" ${includeThirdSet ? 'checked' : ''} onchange="toggleThirdSet(this.checked)" class="w-4 h-4 rounded accent-[#E5B718]" />
+                  <span>Incluir 3er Set / Super Tie-Break</span>
+                </label>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-sm shadow-lg transition">
+                  Publicar Resultado en Clasificación
+                </button>
+              </form>
+            ` : '<p class="text-xs text-sky-200/75 py-4 text-center">Todavía no hay más parejas inscritas en ' + escapeHtml(team.category) + ' para registrar un acta.</p>'}
+          </div>
+        `;
+      } else if (activePairSubTab === "agenda") {
+        const catBookings = appState.bookings
+          .filter(function (b) { return b.teamId === team.id || b.rivalId === team.id || b.category === team.category; })
+          .sort(function (a, b) { return (a.date + (a.slot || a.time || "")).localeCompare(b.date + (b.slot || b.time || "")); });
+        subContentHtml = `
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-3 shadow-lg">
+            <h3 class="text-base font-black text-white">Agenda · ${escapeHtml(team.category)}</h3>
+            ${catBookings.length > 0 ? `
+              <div class="space-y-2.5">
+                ${catBookings.map(function (b) {
+                  const slotVal = b.slot || b.time || "";
+                  return `
+                    <div class="rounded-2xl bg-[#022640] border border-white/10 p-3.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="text-xs font-black text-[#E5B718]">${escapeHtml(formatDateLabel(b.date))} · ${escapeHtml(slotVal)}</p>
+                        <p class="text-xs font-bold text-white truncate">${escapeHtml(b.teamName || "Pareja 1")} vs ${escapeHtml(b.rivalName || "Por definir")}</p>
+                      </div>
+                      <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#045E9B]/50 text-sky-100 shrink-0">${b.played ? "JUGADO" : "RESERVADO"}</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : '<p class="text-xs text-sky-200/75 text-center py-4">No hay partidos agendados en tu categoría.</p>'}
+          </div>
+        `;
+      } else if (activePairSubTab === "tablas") {
+        const standingsRows = computeStandingsForCategory(team.category);
+        subContentHtml = `
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] overflow-hidden shadow-lg">
+            <div class="bg-[#045E9B] px-5 py-3 flex items-center justify-between">
+              <span class="font-black text-xs sm:text-sm text-[#E5B718] uppercase">Clasificación · ${escapeHtml(team.category)}</span>
+            </div>
+            <div class="overflow-x-auto bg-[#022640]">
+              <table class="w-full text-xs">
+                <thead class="bg-[#045E9B]/40 text-sky-100">
+                  <tr>
+                    <th class="text-left py-2.5 px-3">Pos · Pareja</th>
+                    <th class="text-center py-2.5 px-2">PJ</th>
+                    <th class="text-center py-2.5 px-2">PG</th>
+                    <th class="text-center py-2.5 px-2">PP</th>
+                    <th class="text-right py-2.5 px-3">PTS</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                  ${standingsRows.length > 0
+                    ? standingsRows.map(function (r, idx) {
+                        return '<tr>' +
+                          '<td class="py-2.5 px-3 font-bold text-white">' + (idx + 1) + '. ' + escapeHtml(getTeamLabel(r.team)) + '</td>' +
+                          '<td class="text-center text-sky-100">' + r.pj + '</td>' +
+                          '<td class="text-center text-emerald-300 font-bold">' + r.pg + '</td>' +
+                          '<td class="text-center text-sky-200/70">' + r.pp + '</td>' +
+                          '<td class="text-right px-3 font-black text-[#E5B718]">' + r.pts + '</td>' +
+                          '</tr>';
+                      }).join("")
+                    : '<tr><td colspan="5" class="py-5 text-center text-sky-200/70">Sin parejas en esta categoría.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (activePairSubTab === "parejas") {
+        const catTeams = appState.teams.filter(function (t) { return t.category === team.category; });
+        subContentHtml = `
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-3 shadow-lg">
+            <h3 class="text-base font-black text-white">Parejas en ${escapeHtml(team.category)} (${catTeams.length})</h3>
+            <div class="space-y-2.5">
+              ${catTeams.map(function (t) {
+                const isMe = t.id === team.id;
+                const tPaid = t.status === "PAID";
+                return `
+                  <div class="rounded-2xl bg-[#022640] border ${isMe ? 'border-[#E5B718]' : 'border-white/10'} p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm font-black ${isMe ? 'text-[#E5B718]' : 'text-white'} truncate">${escapeHtml(t.name || getTeamLabel(t))}${isMe ? ' (Vosotros)' : ''}</p>
+                      <p class="text-xs text-sky-100/80 truncate">${escapeHtml(t.player1)} &amp; ${escapeHtml(t.player2)}</p>
+                    </div>
+                    <span class="text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 ${tPaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-[#E5B718]/20 text-[#E5B718] border border-[#E5B718]/40'}">
+                      ${tPaid ? "PAGADO" : "PENDIENTE"}
+                    </span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-xl mx-auto space-y-4">
+          <!-- Team Hero Card -->
+          <div class="rounded-3xl bg-gradient-to-br from-[#045E9B] via-[#034C80] to-[#033C64] border border-[#2C82C9]/60 p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-xs font-black px-3 py-1.5 rounded-xl bg-[#022640]/90 text-[#E5B718] border border-[#E5B718]/60 tracking-wider">
+                ${escapeHtml(team.code)}
+              </span>
+
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-black px-3 py-1.5 rounded-full border ${isPaid ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50' : 'bg-[#E5B718]/20 text-[#E5B718] border-[#E5B718]/50'}">
+                <i data-lucide="${isPaid ? 'check-circle-2' : 'clock'}" class="w-3.5 h-3.5"></i>
+                <span>${isPaid ? "PAGADO" : "PENDIENTE"}</span>
+              </span>
+
+              <button type="button" onclick="logoutTeam()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#022640]/85 hover:bg-[#022640] border border-white/15 text-[11px] font-extrabold text-white transition shrink-0">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                <span>Cambiar código</span>
+              </button>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-baseline justify-between gap-3">
+                <h2 class="text-2xl font-black text-white leading-tight truncate">${escapeHtml(team.name)}</h2>
+                <span class="text-xs sm:text-sm font-black text-[#E5B718] shrink-0">${escapeHtml(team.category)}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-sky-100">${escapeHtml(team.player1)} &amp; ${escapeHtml(team.player2)}</p>
+              <p class="text-xs text-sky-200/75">Tel: ${escapeHtml(team.phone || "")}</p>
+            </div>
+          </div>
+
+          <!-- Inner Horizontal Sub-Navigation Bar (6 Tabs) -->
+          <div class="flex items-center gap-1 overflow-x-auto bg-[#033C64] border border-[#045E9B] p-1.5 rounded-2xl brand-scroll shadow-md">
+            ${subNavHtml}
+          </div>
+
+          <!-- Dynamic Sub-Tab Content -->
+          ${subContentHtml}
+        </div>
+      `;
+    }
+
+    function selectBookingMonth(monthId) {
+      activeBookingMonth = monthId;
+      activeBookingDate = monthId + "-01";
+      renderCurrentTab();
+    }
+
+    function selectBookingDate(dateIso) {
+      activeBookingDate = dateIso;
+      renderCurrentTab();
+    }
+
+    function openBookingModal(dateIso, timeSlot) {
+      const team = activeTeamId ? getTeamById(activeTeamId) : null;
+      if (!team) {
+        showToast("Debes iniciar sesión con una pareja.", "error");
+        return;
+      }
+
+      const rivals = appState.teams.filter(function (t) {
+        return t.category === team.category && t.id !== team.id;
+      });
+
+      const dateParts = formatDateLabel(dateIso).split(" ");
+      const shortDatePill = dateParts.slice(0, 3).join(" ");
+
+      const rivalOptionsHtml = rivals.length > 0
+        ? rivals.map(function (r) {
+            return '<option value="' + escapeHtml(r.id) + '">' + escapeHtml(r.name) + ' (' + escapeHtml(r.player1) + ' &amp; ' + escapeHtml(r.player2) + ')</option>';
+          }).join("")
+        : '<option value="" disabled selected>No hay otras parejas inscritas en tu categoría aún</option>';
+
+      showModal(`
+        <form onsubmit="confirmBookingFromModal(event, '${escapeHtml(dateIso)}', '${escapeHtml(timeSlot)}')" class="p-6 space-y-5 bg-[#033C64]">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-black uppercase tracking-wider text-[#E5B718]">
+                RESERVAR PARTIDO · ${escapeHtml(team.category.toUpperCase())}
+              </p>
+              <h3 class="text-lg sm:text-xl font-black text-white mt-0.5 leading-snug">
+                Center Court RV · ${escapeHtml(timeSlot)}
+              </h3>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-[#022640] border border-[#045E9B] text-[11px] font-extrabold text-sky-100 shrink-0">
+              ${escapeHtml(shortDatePill)}
+            </span>
+          </div>
+
+          <div class="rounded-2xl bg-[#022640] border border-white/10 p-4 space-y-1">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">PAREJA QUE RESERVA</p>
+            <p class="text-base font-black text-[#E5B718]">${escapeHtml(team.name)}</p>
+          </div>
+
+          <div>
+            <label for="booking-rival-select" class="block text-xs font-bold text-sky-100 mb-1.5">
+              Selecciona pareja rival (${escapeHtml(team.category)}):
+            </label>
+            <select id="booking-rival-select" name="rivalId" ${rivals.length > 0 ? "required" : "disabled"} class="w-full rounded-xl bg-[#022640] border border-[#045E9B] focus:border-[#E5B718] px-3.5 py-3 text-xs font-bold text-white focus:outline-none">
+              ${rivalOptionsHtml}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button type="button" onclick="closeModal()" class="py-3 rounded-xl bg-[#022640] hover:bg-[#022640]/80 border border-white/15 text-xs font-extrabold text-white transition">
+              Cancelar
+            </button>
+            <button type="submit" ${rivals.length === 0 ? "disabled" : ""} class="py-3 rounded-xl bg-[#E5B718] hover:bg-[#F2C93B] disabled:opacity-50 text-xs font-black text-[#022640] shadow-lg transition">
+              Confirmar Reserva
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function confirmBookingFromModal(event, dateIso, timeSlot) {
+      event.preventDefault();
+      const team = activeTeamId ? getTeamById(activeTeamId) : null;
+      if (!team) {
+        showToast("Debes iniciar sesión con una pareja.", "error");
+        return;
+      }
+
+      const rivalId = event.target.rivalId ? event.target.rivalId.value : "";
+      const rival = getTeamById(rivalId);
+      if (!rival) {
+        showToast("Selecciona una pareja rival de tu categoría.", "warn");
+        return;
+      }
+
+      const alreadyTaken = appState.bookings.some(function (b) {
+        return b.date === dateIso && (b.slot === timeSlot || b.time === timeSlot);
+      });
+      if (alreadyTaken) {
+        closeModal();
+        showToast("Esa franja ya está ocupada.", "warn");
+        renderCurrentTab();
+        return;
+      }
+
+      const booking = {
+        id: "bk-" + Date.now(),
+        date: dateIso,
+        slot: timeSlot,
+        time: timeSlot,
+        court: "Center Court RV",
+        teamId: team.id,
+        teamName: team.name,
+        rivalId: rival.id,
+        rivalName: rival.name,
+        category: team.category,
+        played: false,
+        createdAt: new Date().toISOString()
+      };
+
+      appState.bookings = appState.bookings.concat([booking]);
+      await pushStateToSupabase(false);
+      closeModal();
+      showToast("Reserva confirmada vs " + rival.name + " (" + formatDateLabel(dateIso) + " · " + timeSlot + ")", "success");
+      renderCurrentTab();
+    }
+
+    async function cancelBooking(bookingId) {
+      appState.bookings = appState.bookings.filter(function (b) {
+        return b.id !== bookingId;
+      });
+      await pushStateToSupabase(false);
+      showToast("Reserva cancelada y pista liberada.", "warn");
+      renderCurrentTab();
+    }
+
+    function logoutTeam() {
+      activeTeamId = null;
+      activePairSubTab = "resumen";
+      accessMode = "code";
+      switchTab("acceso");
+    }
+
+    /* =========================================================================
+       10. VISTA "ADMIN CLUB" (PROTEGIDA CON RV-ADMIN26)
+       ========================================================================= */
+    function computeStandingsForCategory(category) {
+      const catTeams = appState.teams.filter(function (t) {
+        return t.category === category;
+      });
+
+      const rows = catTeams.map(function (team) {
+        let pj = 0;
+        let pg = 0;
+        let pp = 0;
+
+        appState.matches.forEach(function (m) {
+          if (m.category !== category || m.status !== "FINISHED") return;
+          if (m.team1Id !== team.id && m.team2Id !== team.id) return;
+          pj += 1;
+          if (m.winnerId === team.id) pg += 1;
+          else pp += 1;
+        });
+
+        return { team: team, pj: pj, pg: pg, pp: pp, pts: pg * 3 };
+      });
+
+      return rows.sort(function (a, b) {
+        return b.pts - a.pts || b.pg - a.pg;
+      });
+    }
+
+    function renderAdminView() {
+      if (!isAdminUnlocked) {
+        return `
+          <div class="max-w-md mx-auto py-8">
+            <form onsubmit="handleAdminLogin(event)" class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-8 space-y-5 text-center shadow-2xl">
+              <div class="w-20 h-20 mx-auto rounded-2xl overflow-hidden border border-white/20">
+                ${getRvEventsLogoSvg()}
+              </div>
+              <div>
+                <h2 class="text-xl font-black text-white">Acceso Admin Club</h2>
+                <p class="text-xs text-sky-200/80 mt-1">Introduce el código de administrador para gestionar el torneo.</p>
+              </div>
+              <input type="password" name="adminCode" required placeholder="Código administrador" class="w-full rounded-xl bg-[#022640] border border-[#045E9B] px-4 py-3 text-center font-mono text-base uppercase text-white focus:outline-none focus:border-[#E5B718]" />
+              <button type="submit" class="w-full py-3 rounded-xl bg-[#E5B718] hover:bg-[#F2C93B] text-[#022640] font-black text-sm">
+                Desbloquear Panel
+              </button>
+            </form>
+          </div>
+        `;
+      }
+
+      const cfg = getSupabaseConfig();
+      const paidTeams = appState.teams.filter(function (t) { return t.status === "PAID"; });
+      const totalIncome = (paidTeams.length * ENTRY_FEE_EUR) + appState.financeEntries
+        .filter(function (f) { return f.type === "INCOME"; })
+        .reduce(function (sum, f) { return sum + (Number(f.amount) || 0); }, 0);
+      const totalExpense = appState.financeEntries
+        .filter(function (f) { return f.type === "EXPENSE"; })
+        .reduce(function (sum, f) { return sum + (Number(f.amount) || 0); }, 0);
+      const netBalance = totalIncome - totalExpense;
+
+      const teamsRowsHtml = appState.teams.length > 0
+        ? appState.teams.map(function (t) {
+            const isPaid = t.status === "PAID";
+            return `
+              <div class="rounded-2xl bg-[#022640] border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-sm text-white">${escapeHtml(getTeamLabel(t))}</span>
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isPaid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#E5B718]/20 text-[#E5B718]'}">
+                      ${isPaid ? "Pagado" : "Pendiente Bizum"}
+                    </span>
+                    <span class="font-mono text-xs font-black text-[#E5B718]">${escapeHtml(t.code || "")}</span>
+                  </div>
+                  <p class="text-[11px] text-sky-200/70 mt-0.5">${escapeHtml(t.category)} · ${escapeHtml(t.phone || "")}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${!isPaid
+                    ? '<button type="button" onclick="confirmBizumPayment(\'' + escapeHtml(t.id) + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#022640] text-[11px] font-black">Confirmar Bizum</button>'
+                    : ''}
+                  <button type="button" onclick="copyTextToClipboard('${escapeHtml(t.code)}', 'Código copiado')" class="px-2.5 py-1.5 rounded-lg bg-[#045E9B] hover:bg-[#0A74BC] text-white text-[11px] font-bold">
+                    Copiar código
+                  </button>
+                  <button type="button" onclick="deleteTeam(\'' + escapeHtml(t.id) + '\')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-600 text-rose-200 text-[11px] font-bold">
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : '<p class="text-xs text-sky-200/70 text-center py-4">No hay parejas registradas todavía.</p>';
+
+      const teamOptionsHtml = appState.teams.map(function (t) {
+        return '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(getTeamLabel(t)) + ' (' + escapeHtml(t.category) + ')</option>';
+      }).join("");
+
+      const standingsRows = computeStandingsForCategory(activeStandingCategory);
+
+      const financeRowsHtml = appState.financeEntries.length > 0
+        ? appState.financeEntries.map(function (f) {
+            return `
+              <div class="rounded-xl bg-[#022640] border border-white/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span class="font-black ${f.type === 'INCOME' ? 'text-emerald-300' : 'text-rose-300'}">${f.type === 'INCOME' ? '+' : '-'}${Number(f.amount).toFixed(2)}€</span>
+                  <span class="font-bold text-white ml-2">${escapeHtml(f.concept)}</span>
+                  <span class="text-sky-200/60 ml-2">${escapeHtml(f.date || "")}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="downloadInvoicePdf('${escapeHtml(f.id)}')" class="px-2.5 py-1 rounded-lg bg-[#E5B718] text-[#022640] font-black text-[10px]">
+                    Factura PDF
+                  </button>
+                  <button type="button" onclick="deleteFinanceEntry('${escapeHtml(f.id)}')" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200 font-bold text-[10px]">
+                    Borrar
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : '<p class="text-xs text-sky-200/70 text-center py-3">Sin movimientos contables extra.</p>';
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-black text-white">Panel Admin Club</h2>
+              <p class="text-xs text-sky-200/80">Gestión de Bizum, parejas, resultados, facturas PDF y Supabase.</p>
+            </div>
+            <button type="button" onclick="handleAdminLogout()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
+              Cerrar Sesión
+            </button>
+          </div>
+
+          <!-- 4 Tarjetas KPI -->
+          ${renderKpiCardsHtml()}
+
+          <!-- Configuración Supabase -->
+          <section class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-black text-[#E5B718] uppercase">Conexión Supabase</h3>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#022640] text-sky-100 border border-white/15">
+                  ${escapeHtml(supaStatus)}
+                </span>
+              </div>
+              <button type="button" onclick="pushStateToSupabase(true)" class="px-3 py-1.5 rounded-lg bg-[#045E9B] hover:bg-[#0A74BC] text-xs font-extrabold">
+                Sincronizar Ahora
+              </button>
+            </div>
+            <p class="text-[11px] text-sky-200/75">Tabla: <strong class="font-mono text-white">${SUPABASE_TABLE}</strong> (fila <strong class="font-mono text-white">id=${SUPABASE_ROW_ID}</strong>, columna JSON <strong class="font-mono text-white">state</strong>).</p>
+            ${supaErrorText ? '<p class="text-xs text-rose-300 font-bold">' + escapeHtml(supaErrorText) + '</p>' : ''}
+            <form onsubmit="saveSupabaseConfig(event)" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <input type="url" name="supaUrl" required value="${escapeHtml(cfg.url)}" placeholder="https://tu-proyecto.supabase.co" class="md:col-span-5 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs font-mono text-white" />
+              <input type="text" name="supaKey" required value="${escapeHtml(cfg.key)}" placeholder="Supabase Anon Key" class="md:col-span-5 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs font-mono text-white" />
+              <button type="submit" class="md:col-span-2 rounded-xl bg-[#E5B718] text-[#022640] text-xs font-black py-2">
+                Conectar
+              </button>
+            </form>
+          </section>
+
+          <!-- Gestión de Parejas y Bizum -->
+          <section class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-3">
+            <h3 class="text-sm font-black text-[#E5B718] uppercase">Parejas Inscritas (${appState.teams.length})</h3>
+            <div class="space-y-2">
+              ${teamsRowsHtml}
+            </div>
+          </section>
+
+          <!-- Registrar Partido / Clasificación -->
+          <section class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-4">
+            <h3 class="text-sm font-black text-[#E5B718] uppercase">Registrar Resultado de Partido</h3>
+            <form onsubmit="handleAddMatch(event)" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <select name="category" class="md:col-span-2 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white">
+                ${CATEGORIES.map(function (c) { return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>'; }).join("")}
+              </select>
+              <select name="team1Id" required class="md:col-span-3 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white">
+                <option value="">Pareja 1...</option>
+                ${teamOptionsHtml}
+              </select>
+              <select name="team2Id" required class="md:col-span-3 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white">
+                <option value="">Pareja 2...</option>
+                ${teamOptionsHtml}
+              </select>
+              <input type="text" name="score" required placeholder="Ej: 6-4 6-3" class="md:col-span-2 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white" />
+              <select name="winnerSide" class="md:col-span-1 rounded-xl bg-[#022640] border border-[#045E9B] px-2 py-2 text-xs text-white">
+                <option value="1">Gana P1</option>
+                <option value="2">Gana P2</option>
+              </select>
+              <button type="submit" class="md:col-span-1 rounded-xl bg-[#E5B718] text-[#022640] text-xs font-black py-2">
+                +
+              </button>
+            </form>
+
+            <div class="pt-2 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-black text-white uppercase">Clasificación en Vivo</p>
+                <div class="flex gap-1 bg-[#022640] p-1 rounded-xl border border-white/10">
+                  ${CATEGORIES.map(function (cat) {
+                    return '<button type="button" onclick="selectStandingCategory(\'' + escapeHtml(cat) + '\')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ' +
+                      (cat === activeStandingCategory ? 'bg-[#E5B718] text-[#022640]' : 'text-sky-100') +
+                      '">' + escapeHtml(cat) + '</button>';
+                  }).join("")}
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#022640]">
+                <table class="w-full text-xs">
+                  <thead class="bg-[#045E9B]/50 text-sky-100">
+                    <tr>
+                      <th class="text-left py-2.5 px-3">Pos · Pareja</th>
+                      <th class="text-center py-2.5 px-2">PJ</th>
+                      <th class="text-center py-2.5 px-2">PG</th>
+                      <th class="text-center py-2.5 px-2">PP</th>
+                      <th class="text-right py-2.5 px-3">PTS</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-white/10">
+                    ${standingsRows.length > 0
+                      ? standingsRows.map(function (r, idx) {
+                          return '<tr>' +
+                            '<td class="py-2.5 px-3 font-bold text-white">' + (idx + 1) + '. ' + escapeHtml(getTeamLabel(r.team)) + '</td>' +
+                            '<td class="text-center text-sky-100">' + r.pj + '</td>' +
+                            '<td class="text-center text-emerald-300 font-bold">' + r.pg + '</td>' +
+                            '<td class="text-center text-sky-200/70">' + r.pp + '</td>' +
+                            '<td class="text-right px-3 font-black text-[#E5B718]">' + r.pts + '</td>' +
+                            '</tr>';
+                        }).join("")
+                      : '<tr><td colspan="5" class="py-5 text-center text-sky-200/70">Sin parejas en esta categoría.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Contabilidad y Facturas PDF -->
+          <section class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-sm font-black text-[#E5B718] uppercase">Contabilidad y Facturas PDF</h3>
+              <div class="flex flex-wrap gap-3 text-xs font-bold">
+                <span class="text-emerald-300">Ingresos: ${totalIncome.toFixed(2)}€</span>
+                <span class="text-rose-300">Gastos: -${totalExpense.toFixed(2)}€</span>
+                <span class="text-[#E5B718]">Neto: ${netBalance.toFixed(2)}€</span>
+              </div>
+            </div>
+
+            <form onsubmit="handleAddFinance(event)" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <select name="type" class="md:col-span-2 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white">
+                <option value="EXPENSE">Gasto</option>
+                <option value="INCOME">Ingreso</option>
+              </select>
+              <input type="text" name="concept" required placeholder="Concepto (ej: Bolas, Trofeos...)" class="md:col-span-6 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white" />
+              <input type="number" step="0.01" min="0.01" name="amount" required placeholder="Importe (€)" class="md:col-span-2 rounded-xl bg-[#022640] border border-[#045E9B] px-3 py-2 text-xs text-white" />
+              <button type="submit" class="md:col-span-2 rounded-xl bg-[#E5B718] text-[#022640] text-xs font-black py-2">
+                Registrar
+              </button>
+            </form>
+
+            <div class="space-y-2">
+              ${financeRowsHtml}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function selectStandingCategory(cat) {
+      activeStandingCategory = cat;
+      renderCurrentTab();
+    }
+
+    function handleAdminLogin(event) {
+      event.preventDefault();
+      const val = event.target.adminCode.value.trim().toUpperCase();
+      if (val === ADMIN_CODE) {
+        isAdminUnlocked = true;
+        showToast("Acceso Administrador desbloqueado", "success");
+        renderCurrentTab();
+      } else {
+        showToast("Código administrador incorrecto", "error");
+      }
+    }
+
+    function handleAdminLogout() {
+      isAdminUnlocked = false;
+      renderCurrentTab();
+    }
+
+    function saveSupabaseConfig(event) {
+      event.preventDefault();
+      const url = event.target.supaUrl.value.trim();
+      const key = event.target.supaKey.value.trim();
+      localStorage.setItem(LS_KEYS.SUPA_URL, url);
+      localStorage.setItem(LS_KEYS.SUPA_KEY, key);
+      initSupabase();
+      showToast("Credenciales guardadas. Conectando...", "success");
+    }
+
+    async function confirmBizumPayment(teamId) {
+      appState.teams = appState.teams.map(function (t) {
+        if (t.id === teamId) {
+          return Object.assign({}, t, { status: "PAID" });
+        }
+        return t;
+      });
+      await pushStateToSupabase(false);
+      showToast("Bizum confirmado. Pareja marcada como Pagado.", "success");
+      renderCurrentTab();
+    }
+
+    async function deleteTeam(teamId) {
+      appState.teams = appState.teams.filter(function (t) { return t.id !== teamId; });
+      appState.bookings = appState.bookings.filter(function (b) { return b.teamId !== teamId; });
+      await pushStateToSupabase(false);
+      showToast("Pareja eliminada", "warn");
+      renderCurrentTab();
+    }
+
+    async function handleAddMatch(event) {
+      event.preventDefault();
+      const form = event.target;
+      const team1Id = form.team1Id.value;
+      const team2Id = form.team2Id.value;
+      const score = form.score.value.trim();
+      const category = form.category.value;
+      const winnerSide = form.winnerSide.value;
+
+      if (!team1Id || !team2Id || team1Id === team2Id) {
+        showToast("Selecciona dos parejas distintas.", "warn");
+        return;
+      }
+
+      const match = {
+        id: "m-" + Date.now(),
+        category: category,
+        team1Id: team1Id,
+        team2Id: team2Id,
+        score: score,
+        winnerId: winnerSide === "1" ? team1Id : team2Id,
+        status: "FINISHED",
+        date: new Date().toLocaleDateString("es-ES")
+      };
+
+      appState.matches = [match].concat(appState.matches);
+      await pushStateToSupabase(false);
+      form.reset();
+      showToast("Resultado registrado en " + category, "success");
+      renderCurrentTab();
+    }
+
+    async function handleAddFinance(event) {
+      event.preventDefault();
+      const form = event.target;
+      const entry = {
+        id: "fin-" + Date.now(),
+        type: form.type.value,
+        concept: form.concept.value.trim(),
+        amount: parseFloat(form.amount.value),
+        date: new Date().toLocaleDateString("es-ES")
+      };
+
+      appState.financeEntries = [entry].concat(appState.financeEntries);
+      await pushStateToSupabase(false);
+      form.reset();
+      showToast("Movimiento contable registrado", "success");
+      renderCurrentTab();
+    }
+
+    async function deleteFinanceEntry(id) {
+      appState.financeEntries = appState.financeEntries.filter(function (f) { return f.id !== id; });
+      await pushStateToSupabase(false);
+      renderCurrentTab();
+    }
+
+    function downloadInvoicePdf(entryId) {
+      const entry = appState.financeEntries.find(function (f) { return f.id === entryId; });
+      if (!entry || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast("Generador PDF no disponible", "error");
+        return;
+      }
+
+      const doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      doc.setFillColor(4, 94, 155);
+      doc.rect(0, 0, 210, 42, "F");
+      doc.setFillColor(229, 183, 24);
+      doc.rect(0, 42, 210, 3, "F");
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.text("RV EVENTS", 16, 22);
+
+      doc.setTextColor(229, 183, 24);
+      doc.setFontSize(10);
+      doc.text("III TORNEO DE PADEL RV · JUSTIFICANTE CONTABLE", 16, 30);
+
+      doc.setTextColor(20, 20, 20);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(12);
+      doc.text("Fecha: " + (entry.date || ""), 16, 62);
+      doc.text("Tipo: " + (entry.type === "INCOME" ? "Ingreso" : "Gasto"), 16, 72);
+      doc.text("Concepto: " + entry.concept, 16, 82);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.setTextColor(4, 94, 155);
+      doc.text("IMPORTE: " + Number(entry.amount).toFixed(2) + " EUR", 16, 102);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(120, 120, 120);
+      doc.text("rvevents.website · Center Court RV", 16, 280);
+
+      doc.save("factura_rv_" + entry.id + ".pdf");
+      showToast("Factura PDF descargada", "success");
+    }
+
+    /* =========================================================================
+       11. VISTA "MODO TV" (CONECTADA AL RELOJ Y A LA AGENDA GLOBAL)
+       ========================================================================= */
+    let tvClockTimer = null;
+
+    function getTvScheduleInfo() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const todayIso = yyyy + "-" + mm + "-" + dd;
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      const timeStr = now.toLocaleTimeString("es-ES", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      const dateStr = now.toLocaleDateString("es-ES", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+      });
+
+      const allBookings = appState.bookings
+        .filter(function (b) { return !b.played; })
+        .slice()
+        .sort(function (a, b) {
+          return (a.date + (a.slot || a.time || "")).localeCompare(b.date + (b.slot || b.time || ""));
+        });
+
+      function parseSlotMinutes(slotStr) {
+        if (!slotStr) return { start: -1, end: -1 };
+        const parts = String(slotStr).split(":");
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1] || "0", 10);
+        if (isNaN(h) || isNaN(m)) return { start: -1, end: -1 };
+        const start = h * 60 + m;
+        return { start: start, end: start + 90 };
+      }
+
+      const todayBookings = allBookings.filter(function (b) {
+        return b.date === todayIso;
+      });
+
+      const liveNow = todayBookings.filter(function (b) {
+        const range = parseSlotMinutes(b.slot || b.time);
+        return nowMinutes >= range.start && nowMinutes < range.end;
+      });
+
+      const upcomingToday = todayBookings.filter(function (b) {
+        const range = parseSlotMinutes(b.slot || b.time);
+        return range.start > nowMinutes;
+      });
+
+      const upcomingFuture = allBookings.filter(function (b) {
+        return b.date > todayIso;
+      });
+
+      const upcoming = upcomingToday.concat(upcomingFuture).slice(0, 6);
+
+      return {
+        todayIso: todayIso,
+        timeStr: timeStr,
+        dateStr: dateStr,
+        liveNow: liveNow,
+        upcoming: upcoming,
+        hasTodayUpcoming: upcomingToday.length > 0
+      };
+    }
+
+    function startTvClock() {
+      if (tvClockTimer) clearInterval(tvClockTimer);
+      tvClockTimer = setInterval(function () {
+        if (currentTab !== "tv") {
+          clearInterval(tvClockTimer);
+          tvClockTimer = null;
+          return;
+        }
+        const timeEl = document.getElementById("tv-live-time");
+        const dateEl = document.getElementById("tv-live-date");
+        if (timeEl && dateEl) {
+          const now = new Date();
+          timeEl.textContent = now.toLocaleTimeString("es-ES", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+          });
+          dateEl.textContent = now.toLocaleDateString("es-ES", {
+            weekday: "long",
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+          });
+        }
+      }, 1000);
+    }
+
+    function renderTvModeView() {
+      const info = getTvScheduleInfo();
+      const recentMatches = appState.matches.slice(0, 6);
+
+      const liveBlockHtml = info.liveNow.length > 0
+        ? info.liveNow.map(function (b) {
+            const t1 = getTeamById(b.teamId);
+            const t2 = getTeamById(b.rivalId);
+            const t1Name = t1 ? getTeamLabel(t1) : (b.teamName || "Pareja 1");
+            const t2Name = t2 ? getTeamLabel(t2) : (b.rivalName || "Pareja 2");
+            const slotVal = b.slot || b.time || "";
+            return `
+              <div class="rounded-2xl bg-[#022640]/90 border-2 border-[#E5B718]/70 p-5 space-y-3 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase text-red-300">
+                    <span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span> JUGÁNDOSE AHORA · ${escapeHtml(b.category || "")}
+                  </span>
+                  <span class="font-mono text-xs font-black px-2.5 py-1 rounded-lg bg-[#045E9B]/60 text-[#E5B718] border border-white/10">
+                    ${escapeHtml(slotVal)} · Center Court RV
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center text-center sm:text-left">
+                  <div class="sm:col-span-5 rounded-xl bg-[#033C64] border border-white/10 px-4 py-3">
+                    <p class="text-lg sm:text-xl font-black text-white truncate">${escapeHtml(t1Name)}</p>
+                  </div>
+                  <div class="sm:col-span-1 flex items-center justify-center">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#E5B718] text-[#022640] text-xs font-black">VS</span>
+                  </div>
+                  <div class="sm:col-span-5 rounded-xl bg-[#033C64] border border-white/10 px-4 py-3">
+                    <p class="text-lg sm:text-xl font-black text-white truncate">${escapeHtml(t2Name)}</p>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `
+          <div class="rounded-2xl bg-[#022640]/90 border border-[#045E9B] p-6 text-center space-y-1.5">
+            <span class="inline-block text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-[#045E9B]/40 text-sky-200 border border-white/10">
+              Pista Libre en Este Turno
+            </span>
+            <p class="text-base sm:text-lg font-black text-white pt-1">No hay ningún partido agendado en esta hora</p>
+            <p class="text-xs text-sky-200/70">Consulta a la derecha los próximos encuentros de todas las categorías.</p>
+          </div>
+        `;
+
+      const upcomingBlockHtml = info.upcoming.length > 0
+        ? info.upcoming.map(function (b) {
+            const t1 = getTeamById(b.teamId);
+            const t2 = getTeamById(b.rivalId);
+            const t1Name = t1 ? getTeamLabel(t1) : (b.teamName || "Pareja 1");
+            const t2Name = t2 ? getTeamLabel(t2) : (b.rivalName || "Pareja 2");
+            const slotVal = b.slot || b.time || "";
+            return `
+              <div class="rounded-xl bg-[#022640] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <p class="text-[10px] font-black text-[#E5B718] uppercase">${escapeHtml(b.category || "")} · ${escapeHtml(formatDateLabel(b.date))}</p>
+                  <p class="font-bold text-white truncate mt-0.5">${escapeHtml(t1Name)} <span class="text-sky-300/60 font-normal">vs</span> ${escapeHtml(t2Name)}</p>
+                </div>
+                <span class="font-mono font-black text-[#E5B718] bg-[#033C64] px-2.5 py-1 rounded-lg border border-[#045E9B] shrink-0">${escapeHtml(slotVal)}</span>
+              </div>
+            `;
+          }).join("")
+        : '<p class="text-xs text-sky-200/70 text-center py-4">No hay más partidos agendados próximamente.</p>';
+
+      const catCards = CATEGORIES.map(function (cat) {
+        const rows = computeStandingsForCategory(cat).slice(0, 5);
+        return `
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] overflow-hidden">
+            <div class="bg-[#045E9B] px-5 py-3 flex items-center justify-between">
+              <span class="font-black text-base text-[#E5B718] uppercase">${escapeHtml(cat)}</span>
+              <span class="text-xs font-bold text-white">TOP 5</span>
+            </div>
+            <div class="divide-y divide-white/10">
+              ${rows.length > 0
+                ? rows.map(function (r, idx) {
+                    return '<div class="px-5 py-3 flex items-center justify-between text-sm">' +
+                      '<span class="font-bold text-white">' + (idx + 1) + '. ' + escapeHtml(getTeamLabel(r.team)) + '</span>' +
+                      '<span class="font-mono font-black text-[#E5B718]">' + r.pts + ' PTS</span>' +
+                      '</div>';
+                  }).join("")
+                : '<p class="px-5 py-6 text-xs text-sky-200/70 text-center">Sin datos todavía</p>'}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      setTimeout(startTvClock, 0);
+
+      return `
+        <div class="space-y-6">
+          <div class="rounded-3xl bg-gradient-to-r from-[#045E9B] to-[#022640] border border-[#E5B718]/50 p-6 space-y-5 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl overflow-hidden border border-white/20 shrink-0">
+                  ${getRvEventsLogoSvg()}
+                </div>
+                <div>
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase text-red-300">
+                    <span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span> EN DIRECTO · AGENDA GLOBAL
+                  </span>
+                  <h2 class="text-2xl sm:text-3xl font-black text-white">III Torneo de Pádel RV</h2>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="rounded-2xl bg-[#022640]/90 border border-[#E5B718]/40 px-4 py-2 text-right">
+                  <p id="tv-live-time" class="font-mono text-xl sm:text-2xl font-black text-[#E5B718] leading-none">${escapeHtml(info.timeStr)}</p>
+                  <p id="tv-live-date" class="text-[11px] font-bold text-sky-100 capitalize mt-1">${escapeHtml(info.dateStr)}</p>
+                </div>
+                <button type="button" onclick="toggleFullscreen()" class="px-4 py-2.5 rounded-xl bg-[#E5B718] text-[#022640] text-xs font-black shrink-0">
+                  Pantalla Completa
+                </button>
+              </div>
+            </div>
+
+            <!-- Partido actual según reloj + Próximos en Agenda -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div class="lg:col-span-7 flex flex-col justify-center space-y-3">
+                ${liveBlockHtml}
+              </div>
+              <div class="lg:col-span-5 rounded-2xl bg-[#033C64]/70 border border-[#045E9B] p-4 space-y-2.5">
+                <p class="text-xs font-black uppercase tracking-wider text-[#E5B718]">
+                  ${info.hasTodayUpcoming ? "Próximamente Hoy en Agenda" : "Próximos Partidos Agendados"}
+                </p>
+                <div class="space-y-2">
+                  ${upcomingBlockHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Tarjetas KPI -->
+          ${renderKpiCardsHtml()}
+
+          <!-- Clasificaciones en Vivo -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            ${catCards}
+          </div>
+
+          <!-- Últimos Resultados -->
+          <div class="rounded-3xl bg-[#033C64] border border-[#045E9B] p-5 space-y-3">
+            <h3 class="text-sm font-black text-[#E5B718] uppercase">Últimos Resultados</h3>
+            ${recentMatches.length > 0
+              ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
+                  recentMatches.map(function (m) {
+                    const t1 = getTeamById(m.team1Id);
+                    const t2 = getTeamById(m.team2Id);
+                    return '<div class="rounded-2xl bg-[#022640] border border-white/10 p-4 space-y-1.5">' +
+                      '<div class="flex items-center justify-between text-[10px] font-bold text-[#E5B718] uppercase">' +
+                        '<span>' + escapeHtml(m.category) + '</span>' +
+                        '<span class="text-sky-200/60">' + escapeHtml(m.date || "") + '</span>' +
+                      '</div>' +
+                      '<p class="text-xs font-bold text-white truncate">' + escapeHtml(t1 ? getTeamLabel(t1) : "Pareja 1") + '</p>' +
+                      '<p class="text-xs font-bold text-white truncate">' + escapeHtml(t2 ? getTeamLabel(t2) : "Pareja 2") + '</p>' +
+                      '<p class="font-mono text-sm font-black text-[#E5B718] pt-1">' + escapeHtml(m.score) + '</p>' +
+                      '</div>';
+                  }).join("") +
+                '</div>'
+              : '<p class="text-xs text-sky-200/70">No hay resultados registrados todavía.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      } else {
+        document.exitFullscreen().catch(function () {});
+      }
+    }
+
+    /* =========================================================================
+       12. ARRANQUE INICIAL
+       ========================================================================= */
+    window.addEventListener("DOMContentLoaded", function () {
+      const headerLogo = document.getElementById("header-logo-container");
+      if (headerLogo) {
+        headerLogo.innerHTML = getRvEventsLogoSvg();
+      }
+
+      loadLocalState();
+      updateActiveNavButtons();
+      renderCurrentTab();
+      initSupabase();
+    });
+  </script>
+</body>
+</html>
