@@ -149,6 +149,10 @@
     const SUPABASE_TABLE = "torneo_rv_state";
     const SUPABASE_ROW_ID = 1;
 
+    // Pega aquí tu URL y Anon Key de Supabase para que TODOS los dispositivos entren EN VIVO automáticamente
+    const DEFAULT_SUPABASE_URL = "https://ykkcqbcmhmaipvsrxnsu.supabase.co";
+    const DEFAULT_SUPABASE_KEY = "";
+
     const ADMIN_CODE = "RV-ADMIN26";
     const ENTRY_FEE_EUR = 7;
     const BIZUM_NUMBER = "698 33 08 96";
@@ -417,11 +421,11 @@
     function getSupabaseConfig() {
       try {
         return {
-          url: (localStorage.getItem(LS_KEYS.SUPA_URL) || "").trim(),
-          key: (localStorage.getItem(LS_KEYS.SUPA_KEY) || "").trim()
+          url: (localStorage.getItem(LS_KEYS.SUPA_URL) || DEFAULT_SUPABASE_URL || "").trim(),
+          key: (localStorage.getItem(LS_KEYS.SUPA_KEY) || DEFAULT_SUPABASE_KEY || "").trim()
         };
       } catch (err) {
-        return { url: "", key: "" };
+        return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_KEY };
       }
     }
 
